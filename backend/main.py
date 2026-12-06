@@ -1,0 +1,143 @@
+import json
+import re
+import sqlite3
+from pathlib import Path
+from tempfile import NamedTemporaryFile
+from typing import Annotated, Literal
+from uuid import uuid4
+
+from fastapi import FastAPI, Form, HTTPException, UploadFile
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+from langchain_core.exceptions import OutputParserException
+from openai import OpenAIError
+from pydantic import ValidationError
+
+from .card_store import read_card, save_card
+from .document_chat import ChatRequest, ask
+from .extract_fields import extract_fields
+from .parsers import MAX_UPLOAD_BYTES, InputDocumentError, extract_document
+from .risk_agent import check_risks
+from .retrieval import IndexUnavailable, ensure_index
+from .segment import segment_text
+
+ROOT = Path(__file__).resolve().parents[1]
+FRONTEND = ROOT / "frontend"
+TEXT_DIR = ROOT / "data" / "doc-txt"
+ProcurementRegime = Literal["44-ФЗ", "223-ФЗ"]
+
+app = FastAPI(title="Анализатор юридических документов")
+app.mount("/static", StaticFiles(directory=FRONTEND), name="static")
+
+
+@app.get("/", include_in_schema=False)
+def index():
+    return FileResponse(FRONTEND / "index.html")
+
+
+def document_path(document_id: str) -> Path:
+    if not re.fullmatch(r"[a-f0-9]{32}", document_id):
+        raise HTTPException(404, "Договор не найден.")
+    return TEXT_DIR / f"{document_id}.txt"
+
+
+@app.get("/documents/{document_id}/metadata")
+def document_metadata(document_id: str):
+    path = document_path(document_id)
+    if not path.is_file():
+        raise HTTPException(404, "Договор не найден.")
+    try:
+        return json.loads(path.with_suffix(".json").read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        # У документов, загруженных до появления выбора закона, режим неизвестен.
+        return {"document_id": document_id, "procurement_regime": None}
+
+
+@app.post("/documents/{document_id}/fields")
+def document_fields(document_id: str):
+    try:
+        text = document_path(document_id).read_text(encoding="utf-8")
+    except FileNotFoundError as exc:
+        raise HTTPException(404, "Договор не найден.") from exc
+    try:
+        result = extract_fields(segment_text(text))
+        save_card(text, result)
+        return result
+    except (OutputParserException, ValidationError) as exc:
+        raise HTTPException(502, "Ответ модели не соответствует схеме карточки.") from exc
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except OpenAIError as exc:
+        raise HTTPException(502, f"Ошибка провайдера ({type(exc).__name__}). Проверьте .env и поддержку json_schema.") from exc
+
+
+@app.post("/documents/{document_id}/risks")
+def document_risks(document_id: str):
+    regime = document_metadata(document_id)["procurement_regime"]
+    text = document_path(document_id).read_text(encoding="utf-8")
+    try:
+        checks = check_risks(segment_text(text), regime, read_card(text))
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    return {"document_id": document_id, "procurement_regime": regime, "checks": checks}
+
+
+class DocumentQuestion(ChatRequest):
+    document_id: str
+
+
+@app.post("/ask")
+def document_question(request: DocumentQuestion):
+    try:
+        text = document_path(request.document_id).read_text(encoding="utf-8")
+    except FileNotFoundError as exc:
+        raise HTTPException(404, "Договор не найден.") from exc
+    try:
+        return ask(request.document_id, request, segment_text(text))
+    except (IndexUnavailable, sqlite3.Error) as exc:
+        raise HTTPException(503, str(exc)) from exc
+    except (OpenAIError, OutputParserException, ValueError) as exc:
+        raise HTTPException(502, f"Не удалось получить ответ модели ({type(exc).__name__}).") from exc
+
+
+@app.post("/analyze")
+def analyze(file: UploadFile, procurement_regime: Annotated[ProcurementRegime, Form()]):
+    filename = (file.filename or "").replace("\\", "/").rsplit("/", 1)[-1]
+    try:
+        fmt, extracted = extract_document(filename, file.file.read(MAX_UPLOAD_BYTES + 1))
+    except InputDocumentError as exc:
+        raise HTTPException(exc.status_code, str(exc)) from exc
+
+    clauses = segment_text(extracted.text)
+    document_id = uuid4().hex
+    metadata = {"document_id": document_id, "procurement_regime": procurement_regime}
+    text_path = document_path(document_id)
+    metadata_path = text_path.with_suffix(".json")
+    TEXT_DIR.mkdir(parents=True, exist_ok=True)
+    temporary = NamedTemporaryFile(dir=TEXT_DIR, delete=False)
+    path = Path(temporary.name)
+    try:
+        with temporary:
+            temporary.write(extracted.text.encode("utf-8"))
+        metadata_path.write_text(json.dumps(metadata, ensure_ascii=False), encoding="utf-8")
+        path.replace(text_path)
+    except OSError:
+        metadata_path.unlink(missing_ok=True)
+        raise
+    finally:
+        path.unlink(missing_ok=True)
+
+    try:
+        ensure_index(document_id, clauses)
+        index_notice = ""
+    except (IndexUnavailable, sqlite3.Error) as exc:
+        index_notice = f"Поисковый индекс пока недоступен. {exc} При поиске попробуем снова."
+    return {
+        **metadata,
+        "filename": filename,
+        "format": fmt,
+        "clauses": clauses,
+        "card": read_card(extracted.text),
+        "pages_without_text": extracted.pages_without_text,
+        "index_notice": index_notice,
+    }

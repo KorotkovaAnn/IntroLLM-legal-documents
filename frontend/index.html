@@ -1,76 +1,14 @@
 <!doctype html>
 <html lang="ru">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#193f35">
-  <title>Договоры · Анализатор документов</title>
-  <link rel="stylesheet" href="/static/style.css">
-  <script defer src="/static/app.js"></script>
-</head>
-<body>
-  <header class="mast"><div class="mast-inner">
-    <span class="brand-mark" aria-hidden="true">§</span><span>Анализатор договоров</span>
-  </div></header>
-  <main>
-    <section id="upload" aria-labelledby="upload-title">
-      <h1 id="upload-title">Загрузите договор</h1>
-      <p class="lead">Выберите закон, по которому проводится закупка, и загрузите файл договора.</p>
-      <label for="procurement-regime">Режим закупки</label>
-      <select id="procurement-regime" required>
-        <option value="" selected disabled>Выберите закон</option>
-        <option value="44-ФЗ">44-ФЗ</option>
-        <option value="223-ФЗ">223-ФЗ</option>
-      </select>
-      <div id="drop" class="drop">
-        <div class="paper-icon" aria-hidden="true"><i></i></div>
-        <h2>Перетащите файл сюда</h2>
-        <p>DOC, DOCX или PDF с текстовым слоем · до 20 МБ</p>
-        <button id="choose" type="button">Выбрать файл</button>
-      </div>
-    </section>
-    <input id="file" type="file" accept=".doc,.docx,.pdf" hidden>
-    <p id="status" role="status" aria-live="polite" hidden></p>
-    <section id="reader" aria-labelledby="filename" hidden>
-      <div class="reader-head">
-        <div><h1 id="filename" tabindex="-1"></h1><p id="summary"></p></div>
-        <button class="secondary" id="replace" type="button">Загрузить другой договор</button>
-      </div>
-      <p id="warning" hidden></p>
-      <div class="view-switch" role="group" aria-label="Просмотр договора">
-        <button id="open-text" type="button" aria-controls="text-view" aria-pressed="true">Текст договора</button>
-        <button id="open-card" type="button" aria-controls="card-view" aria-pressed="false">Карточка договора</button>
-        <button id="open-risks" type="button" aria-controls="risks-view" aria-pressed="false">Риски</button>
-        <button id="open-chat" type="button" aria-controls="chat-view" aria-pressed="false">Чат</button>
-      </div>
-      <section id="card-view" class="field-card" aria-labelledby="fields-title" hidden>
-        <h2 id="fields-title">Карточка договора</h2>
-        <button type="button" id="extract">Извлечь сведения</button>
-        <p id="field-status" role="status"></p>
-        <div id="fields"></div>
-      </section>
-      <section id="risks-view" class="field-card" aria-labelledby="risks-title" hidden>
-        <h2 id="risks-title">Риски договора</h2>
-        <button type="button" id="check-risks">Проверить риски</button>
-        <p id="risk-status" role="status"></p>
-        <div id="risk-results"></div>
-      </section>
-      <section id="chat-view" class="field-card" aria-labelledby="chat-title" hidden>
-        <h2 id="chat-title">Чат по договору</h2>
-        <p id="chat-index-notice" hidden></p>
-        <div id="chat-log" role="log" aria-live="polite"></div>
-        <form id="chat-form">
-          <label for="chat-question">Вопрос по договору</label>
-          <textarea id="chat-question" required maxlength="4000" rows="2" placeholder="Например, в какой срок заказчик оплачивает товар?"></textarea>
-          <button id="chat-send" type="submit">Отправить</button>
-        </form>
-        <p id="chat-status" role="status"></p>
-      </section>
-      <div id="text-view" class="reader-grid">
-        <nav aria-label="Разделы договора"><h2>Содержание</h2><div id="toc"></div></nav>
-        <article id="clauses" aria-label="Текст договора"></article>
-      </div>
-    </section>
-  </main>
-</body>
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f7f8fc">
+    <link rel="icon" href="/src/mark.svg" type="image/svg+xml">
+    <title>Пункт · Анализатор договоров</title>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
 </html>

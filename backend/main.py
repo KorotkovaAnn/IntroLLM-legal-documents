@@ -22,15 +22,17 @@ from .rag.document_chat import ChatRequest, ask
 from .rag.retrieval import IndexUnavailable, ensure_index
 from .risk.risk_agent import check_risks
 
-FRONTEND = ROOT / "frontend"
+FRONTEND = ROOT / "frontend" / "dist"
 ProcurementRegime = Literal["44-ФЗ", "223-ФЗ"]
 
 app = FastAPI(title="Анализатор юридических документов")
-app.mount("/static", StaticFiles(directory=FRONTEND), name="static")
+app.mount("/static", StaticFiles(directory=FRONTEND, check_dir=False), name="static")
 
 
 @app.get("/", include_in_schema=False)
 def index():
+    if not (FRONTEND / "index.html").is_file():
+        raise HTTPException(503, "Соберите интерфейс из корня проекта: npm install --prefix frontend && npm run build --prefix frontend")
     return FileResponse(FRONTEND / "index.html")
 
 

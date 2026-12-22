@@ -30,3 +30,12 @@ Thumbs.db
 /fields.json
 /eval/results/
 
+# Сборка Vue и декларации Nuxt UI
+/frontend/node_modules/
+/frontend/dist/
+/frontend/auto-imports.d.ts
+/frontend/components.d.ts
+
+eval/rag/RAG_EXPERIMENTS.md
+eval/fields/FIELD_EXPERIMENTS.md
+eval/risk/RISK_EXPERIMENTS.md

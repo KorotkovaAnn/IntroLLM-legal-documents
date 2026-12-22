@@ -96,8 +96,8 @@ fieldset:disabled .regime { cursor: default; opacity: .65 }
   border: 1.5px dashed #b6b0eb; border-radius: 15px; background: #f8f8ff;
   transition: background-color .18s, border-color .18s;
 }
-.drop-area:not(.pending) { cursor: pointer }
-.drop-area:not(.pending):hover, .drop-area.dragging { border-color: var(--purple); background: #f1efff }
+.drop-area:not(.pending, .busy) { cursor: pointer }
+.drop-area:not(.pending, .busy):hover, .drop-area.dragging { border-color: var(--purple); background: #f1efff }
 .drop-area.dragging > * { pointer-events: none }
 .drop-area h2 { font-size: 19px; font-weight: 750; letter-spacing: -.03em }
 .drop-area > p { font-size: 13px; color: var(--muted); margin-top: 6px }
@@ -106,6 +106,17 @@ fieldset:disabled .regime { cursor: default; opacity: .65 }
   border-radius: 10px; margin-top: 20px; box-shadow: 0 3px 5px #4730c92b, inset 0 1px 0 #ffffff35;
 }
 .drop-area .choose-button:hover { background: #4a3ac5 }
+.demo-button {
+  display: flex; width: 100%; align-items: center; gap: 12px; margin-top: 16px;
+  padding: 12px 15px; color: var(--purple); text-align: left; line-height: 1.45;
+  border: 1px solid #e1dff6; border-radius: 13px; transition: background-color .18s, border-color .18s;
+}
+.demo-button:enabled:hover { background: #f7f6ff; border-color: #bcb4f5 }
+.demo-button:disabled:not([aria-busy=true]) { opacity: .6 }
+.demo-icon { display: grid; place-items: center; width: 36px; height: 36px; background: var(--tint); border-radius: 10px; flex: none }
+.demo-button strong { display: block; font-size: 14px; font-weight: 700 }
+.demo-button small { display: block; font-size: 12px; color: var(--muted); margin-top: 2px }
+.demo-button > svg { flex: none; margin-left: auto }
 .file-art { width: 100px; height: 78px; position: relative; margin-bottom: 12px; color: #aea4ff }
 .file-art svg:not(.lucide) { position: absolute; inset: 0 }
 .sheet { position: absolute; left: 28px; top: 9px; width: 45px; height: 57px; border-radius: 8px }
@@ -309,6 +320,7 @@ details[open] > summary .chevron { transform: rotate(180deg) }
   .drop-area { margin-top: 17px; min-height: 230px; padding-block: 18px }
   .file-art { margin: -4px 0 4px; transform: scale(.88) }
   .drop-area .choose-button { margin-top: 15px }
+  .demo-button { margin-top: 12px; padding-block: 9px }
   .features { margin-top: 22px }
   .features svg { margin-bottom: 6px }
 }
@@ -327,6 +339,9 @@ details[open] > summary .chevron { transform: rotate(180deg) }
   .drop-area h2 { font-size: 16px }
   .drop-area > p { max-width: 230px; font-size: 12px }
   .file-art { transform: scale(.85); margin: -5px 0 5px }
+  .demo-button { gap: 9px; padding: 11px; margin-top: 12px }
+  .demo-button strong { font-size: 13px; text-wrap: balance }
+  .demo-button small { font-size: 11px; text-wrap: balance }
   .features { grid-template-columns: 1fr; text-align: left; gap: 15px; margin: 24px 12px 0 }
   .features li { padding-left: 36px }
   .features li + li::before { display: none }

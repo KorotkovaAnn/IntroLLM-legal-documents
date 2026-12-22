@@ -73,6 +73,15 @@ class RetrievalTests(unittest.TestCase):
         with closing(sqlite3.connect(r.DB)) as db:
             self.assertEqual(db.execute("SELECT COUNT(DISTINCT version) FROM fragments").fetchone()[0], 2)
 
+    def test_demo_search_uses_separate_index(self):
+        hits = r.retrieve(r.DEMO_ID, "Срок оплаты")
+        self.assertTrue(hits)
+        self.assertFalse(r.DB.exists())
+        self.assertTrue(r.index_path(r.DEMO_ID).is_file())
+        self.model.inputs.clear()
+        r.retrieve(r.DEMO_ID, "Условия оплаты")
+        self.assertEqual(self.model.inputs, ["query: Условия оплаты"])
+
     def test_overlapping_offsets_and_atomic_build(self):
         text = "Приложение № 1\n" + "Строка спецификации.\n" * 2000
         clauses = segment_text(text)

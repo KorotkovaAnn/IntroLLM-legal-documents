@@ -28,6 +28,10 @@ export function analyze(file: File, regime: Regime, signal: AbortSignal) {
   return post<Contract>('/analyze', signal, body)
 }
 
+export function openDemo(signal: AbortSignal) {
+  return post<Contract>('/documents/demo', signal)
+}
+
 export function extract(id: string, signal: AbortSignal) {
   return post<Card>(`/documents/${id}/fields`, signal)
 }

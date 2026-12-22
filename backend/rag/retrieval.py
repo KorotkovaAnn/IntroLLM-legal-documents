@@ -13,7 +13,7 @@ import numpy as np
 from dotenv import dotenv_values
 from rank_bm25 import BM25Okapi
 
-from ..common import DATA_DIR, ROOT, TEXT_DIR
+from ..common import DATA_DIR, DEMO_DIR, DEMO_ID, ROOT, TEXT_DIR
 from ..common.llm_client import local_server
 from ..common.segment import Clause, segment_text
 
@@ -93,18 +93,23 @@ def chunks(clauses):
             start = end - OVERLAP
 
 
+def index_path(document_id):
+    return DB.with_name("rag-demo.sqlite3") if document_id == DEMO_ID else DB
+
+
 def ensure_index(document_id, clauses=None, embedder=None):
     if not re.fullmatch(r"[a-f0-9]{32}", document_id):
         raise ValueError("Недопустимый идентификатор договора.")
     embedder = embedder or Embedder.configured()
     version = embedder.version()
     key = document_id, embedder.model, version
-    with LOCKS[hash(document_id) % len(LOCKS)], closing(sqlite3.connect(DB, timeout=30)) as db:
+    with LOCKS[hash(document_id) % len(LOCKS)], closing(sqlite3.connect(index_path(document_id), timeout=30)) as db:
         db.execute(DDL)
         if db.execute("SELECT 1 FROM fragments WHERE document_id=? AND model=? AND version=? LIMIT 1", key).fetchone():
             return key
         if clauses is None:
-            clauses = segment_text((TEXT_DIR / (document_id + ".txt")).read_text(encoding="utf-8"))
+            path = DEMO_DIR / "contract.txt" if document_id == DEMO_ID else TEXT_DIR / (document_id + ".txt")
+            clauses = segment_text(path.read_text(encoding="utf-8"))
         fragments = list(chunks(clauses))
         if not fragments:
             raise IndexUnavailable("В договоре нет текста для поиска.")
@@ -140,7 +145,7 @@ def load_index(db_path, key):
 def retrieve(document_id: str, question: str, *, clauses: list[Clause] | None = None, limit=6):
     embedder = Embedder.configured()
     key = ensure_index(document_id, clauses, embedder)
-    fragments, bm25, matrix = load_index(DB, key)
+    fragments, bm25, matrix = load_index(index_path(document_id), key)
     words = tokens(question)
     depth = min(3 * limit, len(fragments))
 

@@ -1,5 +1,5 @@
 import { normalizeQuery } from './document.ts'
-import { evidenceFor, isContractEnd } from './insights.ts'
+import { evidenceFor, isContractEnd, paymentDeadlines } from './insights.ts'
 import type { Evidence, Fact, GroupKey } from './types.ts'
 
 export type CardSource = Evidence & { review: boolean }
@@ -70,7 +70,7 @@ function briefFor(group: GroupKey, fact: Fact) {
       const title = a.goods ? 'Предмет поставки' : a.work ? 'Работы' : 'Услуги'
       const quantity = a.quantity ? [a.quantity, a.unit].filter(Boolean).join(' ') : ''
       return [paired(title, a.goods || a.work || a.services), paired('Количество', quantity),
-        paired('Поставщик', a.supplier), paired('Исполнитель', a.provider || a.contractor),
+        paired('Поставщик', a.supplier === 'Поставщик' ? null : a.supplier), paired('Исполнитель', a.provider || a.contractor),
         paired('Получатель', a.recipient), paired('Заказчик', a.customer)].filter(Boolean).join(' ')
     }
     case 'price':
@@ -91,7 +91,7 @@ function keyDeadlines(facts: Fact[]) {
   const end = facts.filter(isContractEnd)
   const delivery = facts.filter(({ attributes: a }) => a?.category === 'Исполнение' &&
     /^(поставка|срок поставки|выполнение работ|оказание услуг|завершение работ)/i.test(a.action || ''))
-  const payment = facts.filter(f => f.attributes?.category === 'Оплата')
+  const payment = paymentDeadlines(facts)
   function line(label: string, entries: Fact[]) {
     const options = unique(entries.map(f => deadlineLine(f, label)))
     return options.length > 1 ? label + ' — несколько условий.' : options[0]

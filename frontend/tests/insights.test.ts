@@ -93,3 +93,15 @@ test('Разные пробелы в значении и цитате не сд�
   const { start, end } = result.get(input.id)!.ranges[0]
   assert.equal(original.slice(start, end), '7  рабочих\nдней')
 })
+
+test('Сводка отличает окончание контракта от других дат и период оплаты от даты списания', () => {
+  const end = { value: 'Срок', attributes: { category: 'Действие договора', action: 'Окончание', term: '15.02.2027' },
+    sources: [source('Контракт вступает в силу с момента подписания Сторонами и действует по 15.02.2027.')] }
+  const transfer = { value: 'Расчёты', attributes: { category: 'Оплата', action: 'Дата оплаты', term: 'дата списания средств' } }
+  const deadlines = [end, { ...end, sources: [source('Срок поставки до 31.12.2026.')], attributes: { ...end.attributes, term: '31.12.2026' } },
+    transfer, ...card.groups.deadlines!.facts]
+  const rows = summaryRows({ groups: { deadlines: { status: 'found', facts: deadlines } } })
+  assert.equal(rows[1].value, '15.02.2027')
+  assert.equal(rows[2].value, '7 дней')
+  assert.equal(deadlines.length, 4)
+})

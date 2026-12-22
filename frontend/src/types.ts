@@ -55,6 +55,7 @@ export interface Contract {
   pages_without_text: number[]
   index_notice: string
   card: Card | null
+  checks?: Risk[]
 }
 
 export interface Norm {

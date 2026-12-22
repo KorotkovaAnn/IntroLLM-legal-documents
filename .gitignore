@@ -25,6 +25,8 @@ Thumbs.db
 /data/doc-txt/
 /data/rag.sqlite3
 /data/rag.sqlite3-*
+/data/rag-demo.sqlite3
+/data/rag-demo.sqlite3-*
 
 # Локальные результаты CLI и оценки
 /fields.json

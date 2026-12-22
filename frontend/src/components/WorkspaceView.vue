@@ -16,7 +16,7 @@ import ChatPanel from './ChatPanel.vue'
 
 const props = defineProps<{ contract: Contract }>()
 const fields = useAnalysis(signal => extract(props.contract.document_id, signal), props.contract.card)
-const risks = useAnalysis(signal => checkRisks(props.contract.document_id, signal))
+const risks = useAnalysis(signal => checkRisks(props.contract.document_id, signal), props.contract.checks)
 const clauses = new Map(props.contract.clauses.map(c => [c.id, c]))
 const marks = computed(() => annotations(clauses, fields.result.value, risks.result.value))
 const fieldsPanel = ref<InstanceType<typeof FieldsPanel>>()

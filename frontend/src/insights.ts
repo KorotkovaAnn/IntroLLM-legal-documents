@@ -126,10 +126,23 @@ export interface SummaryRow {
   category?: string
 }
 
-export function isContractEnd({ attributes: a }: Fact) {
-  return a?.category === 'Действие договора' &&
-    /окончани[ея] (?:срока )?действия|действует до|истечени[ея] срока действия|срок действия (?:договора|контракта)/i.test(a.action || '') &&
-    !/оплат|гарант|расч[её]т|вступлени|начал[оа]|расторж/i.test(a.action || '')
+export function isContractEnd(fact: Fact) {
+  const a = fact.attributes
+  if (a?.category !== 'Действие договора') return false
+  const action = a.action || ''
+  if (/оплат|гарант|расч[её]т|вступлени|начал[оа]|расторж/i.test(action)) return false
+  if (/окончани[ея] (?:срока )?действия|действует до|истечени[ея] срока действия|срок действия (?:договора|контракта)/i.test(action)) return true
+  // Короткое «Окончание» встречается и у сроков поставки. Сверяем дату с цитатой.
+  return /^окончание$/i.test(action) && evidenceFor(fact).some(({ quote }) => {
+    const date = quote?.match(/(?:контракт|договор)[^.!?\n]{0,150}действует\s+(?:по|до)\s+(\d{2}\.\d{2}\.\d{4})/i)?.[1]
+    return !!date && a.term?.includes(date)
+  })
+}
+
+export function paymentDeadlines(facts: Fact[]) {
+  // Правило, определяющее момент оплаты, остаётся в полном списке условий.
+  return facts.filter(({ attributes: a }) => a?.category === 'Оплата' &&
+    !/^(?:дата|день|момент)\s+(?:списания|зачисления|поступления|перечисления)(?:\s|$)/i.test(a.term || ''))
 }
 
 export function summaryRows(card: Card): SummaryRow[] {
@@ -137,7 +150,7 @@ export function summaryRows(card: Card): SummaryRow[] {
   const deadlines = card.groups.deadlines
   const terms = deadlines?.facts ?? []
   const contractEnd = terms.filter(isContractEnd)
-  const payments = terms.filter(f => f.attributes?.category === 'Оплата')
+  const payments = paymentDeadlines(terms)
 
   function row(label: string, facts: Fact[], key: 'amount' | 'term', category?: string): SummaryRow {
     const group = key === 'amount' ? 'price' : 'deadlines'

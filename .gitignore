@@ -1,0 +1,32 @@
+.env
+
+.venv*/
+models_cache/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+/tmp/*
+!/tmp/.gitkeep
+
+.jbeval/
+.idea/
+
+# OS файлы
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+
+# Локальные договоры, карточки и поисковый индекс
+/data/договора-исходные/
+/data/cards/
+/data/doc-txt/
+/data/rag.sqlite3
+/data/rag.sqlite3-*
+
+# Локальные результаты CLI и оценки
+/fields.json
+/eval/results/
+

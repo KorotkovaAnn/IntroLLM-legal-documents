@@ -6,7 +6,6 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 from dataclasses import dataclass
 from functools import lru_cache
-from pathlib import Path
 from threading import Lock
 
 import httpx
@@ -14,11 +13,11 @@ import numpy as np
 from dotenv import dotenv_values
 from rank_bm25 import BM25Okapi
 
-from .segment import Clause, segment_text
+from ..common import DATA_DIR, ROOT, TEXT_DIR
+from ..common.llm_client import local_server
+from ..common.segment import Clause, segment_text
 
-ROOT = Path(__file__).resolve().parents[1]
-DB = ROOT / "data/rag.sqlite3"
-TEXT_DIR = ROOT / "data/doc-txt"
+DB = DATA_DIR / "rag.sqlite3"
 LOCKS = [Lock() for _ in range(32)]
 CHUNK = 1800
 OVERLAP = 180
@@ -47,7 +46,7 @@ class Embedder:
 
     def version(self):
         try:
-            response = httpx.get(self.url + "/api/tags", timeout=5)
+            response = httpx.get(self.url + "/api/tags", timeout=5, trust_env=not local_server(self.url))
             response.raise_for_status()
             name = self.model if ":" in self.model.split("/")[-1] else self.model + ":latest"
             for item in response.json()["models"]:
@@ -60,7 +59,7 @@ class Embedder:
     def encode(self, inputs):
         try:
             response = httpx.post(self.url + "/api/embed", json={"model": self.model, "input": inputs, "truncate": False},
-                                  timeout=httpx.Timeout(120, connect=5))
+                                  timeout=httpx.Timeout(120, connect=5), trust_env=not local_server(self.url))
             response.raise_for_status()
             vectors = np.asarray(response.json()["embeddings"], dtype="<f4")
             if vectors.ndim != 2 or vectors.shape[0] != len(inputs) or not vectors.shape[1]:

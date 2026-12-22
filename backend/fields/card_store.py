@@ -4,7 +4,9 @@ import json
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
-CARD_DIR = Path(__file__).resolve().parents[1] / "data" / "cards"
+from ..common import DATA_DIR
+
+CARD_DIR = DATA_DIR / "cards"
 
 
 def card_path(text: str) -> Path:

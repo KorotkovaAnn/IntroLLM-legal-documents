@@ -3,12 +3,13 @@ from unittest.mock import patch
 
 from langchain_core.runnables import RunnableLambda
 
-from backend import extract_fields as extraction
+from backend.common.segment import segment_text
+from backend.fields import extractor as extraction
 
 
 class SectionRoutingTest(unittest.TestCase):
     def test_unknown_reference_does_not_cancel_other_fields(self):
-        clauses = extraction.segment_text(
+        clauses = segment_text(
             "Шапка договора\n1. Предмет договора\n1.1. Поставка.\n2. Реквизиты сторон\nООО Север."
         )
         outline, _ = extraction.section_outline(clauses)

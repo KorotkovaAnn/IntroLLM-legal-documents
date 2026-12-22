@@ -1,9 +1,7 @@
 """Нарезка договора на пункты. Общая для 44-ФЗ и 223-ФЗ.
 Единицы: preamble (шапка+преамбула), пункты x.y[.z] и локально нумерованные пункты, тело раздела без пунктов
 (например реквизиты, id = номер раздела), приложения app1, app2..."""
-import json
 import re
-import sys
 from collections import Counter
 from itertools import islice
 from typing_extensions import TypedDict
@@ -286,18 +284,3 @@ def segment_text(text: str) -> list[Clause]:
                 cur = dict(id=m[1], number=m[1], section=section, l0=i + 1, heading_line=i)
     close(len(lines))
     return units
-
-
-def main():
-    with open(sys.argv[1], encoding='utf-8') as source:
-        units = segment_text(source.read())
-    with open(sys.argv[2], 'w', encoding='utf-8') as destination:
-        json.dump(units, destination, ensure_ascii=False, indent=1)
-    if len(sys.argv) > 3:
-        for unit in units:
-            summary = unit['text'][:55].replace('\n', ' ')
-            print(unit['id'], '|', (unit['section'] or '')[:28], '|', len(unit['text']), '|', summary)
-
-
-if __name__ == '__main__':
-    main()

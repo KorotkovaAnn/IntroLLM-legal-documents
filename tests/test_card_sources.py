@@ -1,7 +1,8 @@
 import unittest
 
-from backend import extract_fields as e
-from backend import field_schemas as s
+from backend.common.segment import segment_text
+from backend.fields import extractor as e
+from backend.fields import field_schemas as s
 
 
 class CardSourcesTest(unittest.TestCase):
@@ -9,7 +10,7 @@ class CardSourcesTest(unittest.TestCase):
         text = ('Контракт\n\nБюджетное учреждение «А», именуемое в дальнейшем Заказчик, '
                 'в лице директора, с одной стороны, и Акционерное общество «Б», '
                 'именуемое в дальнейшем Поставщик, в лице директора.')
-        candidates = {c['id']: c for c in e.segment_text(text)}
+        candidates = {c['id']: c for c in segment_text(text)}
         group = {'status': 'unverified', 'facts': []}
         e.fill_preamble_parties(group, candidates)
         self.assertEqual([f['attributes']['name'] for f in group['facts']],
@@ -20,7 +21,7 @@ class CardSourcesTest(unittest.TestCase):
 
     def test_calendar_plan_does_not_establish_day_type(self):
         quote = 'Поставка в соответствии с календарным планом.'
-        candidate = e.segment_text(quote)[0]
+        candidate = segment_text(quote)[0]
         record = s.Deadline(category='Исполнение', action='Поставка', party=None,
                             term='в соответствии с календарным планом', trigger=None, day_type='календарные',
                             sources=[s.Evidence(clause_id=candidate['id'], quote=quote)])
@@ -29,7 +30,7 @@ class CardSourcesTest(unittest.TestCase):
 
     def test_pdf_subject_matches_across_line_break_after_hyphen(self):
         text = 'Статья 1. Предмет Контракта\n  1.1. Выполнение работ по ремонту квартир детей-\n     сирот.'
-        candidate = e.segment_text(text)[0]
+        candidate = segment_text(text)[0]
         quote = 'Выполнение работ по ремонту квартир детей-сирот'
         record = s.Work(kind='Выполнение работ', work='Ремонт квартир детей-сирот',
                         site=None, contractor=None, customer=None, result=None,
@@ -59,7 +60,7 @@ class CardSourcesTest(unittest.TestCase):
 
     def test_review_keeps_each_proposed_source_with_offsets_only_for_matches(self):
         text = 'Цена Контракта составляет 911 240,00 руб.'
-        clause = e.segment_text(text)[0]
+        clause = segment_text(text)[0]
         record = s.FixedPrice(amount='911 240,00 руб.', vat=None, sources=[
             s.Evidence(clause_id=clause['id'], quote=text),
             s.Evidence(clause_id=clause['id'], quote='НДС включён.'),

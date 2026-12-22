@@ -314,7 +314,6 @@ drop.addEventListener("drop", event => {
 
 function riskSources(title, refs) {
   const details = document.createElement("details");
-  details.className = "risk-sources";
   details.append(element("summary", title + " · " + refs.length));
   for (const ref of refs) {
     const entry = document.createElement("div");
@@ -355,7 +354,6 @@ function appendRiskExplanation(panel, check) {
   const preview = lead.length <= 320 ? lead : lead.slice(0, 315).replace(/\s+\S*$/, "") + "…";
   panel.append(element("p", preview));
   const full = document.createElement("details");
-  full.className = "risk-explanation";
   full.append(element("summary", "Полное пояснение"), element("p", text));
   panel.append(full);
 }
@@ -367,7 +365,7 @@ function renderRisk(check) {
   const labels = {risk_found: "Риск выявлен", not_found: "Признаков риска не выявлено",
                   insufficient: "Недостаточно данных", missing: "Недостаточно данных",
                   conflict: "Противоречие в источниках", references: "Требуется сверка цитат",
-                  technical: "Ошибка проверки"};
+                  inconsistent: "Статус расходится с пояснением", technical: "Ошибка проверки"};
   const head = document.createElement("div");
   head.className = "risk-head";
   const badge = element("span", labels[check.issue_kind] || labels[check.status]);

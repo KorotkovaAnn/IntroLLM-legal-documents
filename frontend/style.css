@@ -64,8 +64,7 @@ article h2 { font-size: 25px; line-height: 1.25; overflow-wrap: anywhere }
 .field-card { margin-top: 24px; padding: 22px; background: white; border: 1px solid var(--line); border-radius: 12px }
 .field-card > h2 { display: inline-block; font-size: 20px; margin-right: 18px }
 .field-card > button { margin: 4px 0 }
-#field-status:not(:empty), #fields section { margin-top: 16px }
-#fields section { border-top: 1px solid var(--line); padding-top: 14px }
+#field-status:not(:empty) { margin-top: 16px }
 #fields h3 { font-size: 17px; margin: 0 0 6px }
 #fields details { margin-top: 6px }
 #fields summary { cursor: pointer }

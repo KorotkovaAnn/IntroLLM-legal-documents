@@ -17,6 +17,8 @@ from pdfminer.psexceptions import PSException
 import pdfplumber
 from pdfplumber.utils.exceptions import PdfminerException
 
+from .table_cells import legacy_cell_offsets
+
 DocumentFormat = Literal["doc", "docx", "pdf"]
 MAX_UPLOAD_BYTES = 20 * 1024 * 1024
 MAX_DOCX_EXPANDED_BYTES = 100 * 1024 * 1024
@@ -44,6 +46,7 @@ class InputDocumentError(ValueError):
 class ExtractedText:
     text: str
     pages_without_text: tuple[int, ...] = ()
+    table_offsets: tuple[tuple[int, ...], ...] = ()
 
 
 @dataclass(frozen=True)
@@ -283,4 +286,5 @@ def extract_document(filename: str, payload: bytes) -> tuple[DocumentFormat, Ext
         raise InputDocumentError("В документе нет текста для разбора.")
     if len(text) > MAX_TEXT_LENGTH:
         raise InputDocumentError("Документ содержит слишком много текста.", 413)
-    return extension, ExtractedText(text, result.pages_without_text)
+    offsets = legacy_cell_offsets(payload, text) if extension == "doc" else []
+    return extension, ExtractedText(text, result.pages_without_text, tuple(map(tuple, offsets)))

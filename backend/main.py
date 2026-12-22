@@ -13,17 +13,16 @@ from langchain_core.exceptions import OutputParserException
 from openai import OpenAIError
 from pydantic import ValidationError
 
-from .card_store import read_card, save_card
-from .document_chat import ChatRequest, ask
-from .extract_fields import extract_fields
-from .parsers import MAX_UPLOAD_BYTES, InputDocumentError, extract_document
-from .risk_agent import check_risks
-from .retrieval import IndexUnavailable, ensure_index
-from .segment import segment_text
+from .common import ROOT, TEXT_DIR
+from .common.parsers import MAX_UPLOAD_BYTES, InputDocumentError, extract_document
+from .common.segment import segment_text
+from .fields.card_store import read_card, save_card
+from .fields.extractor import extract_fields
+from .rag.document_chat import ChatRequest, ask
+from .rag.retrieval import IndexUnavailable, ensure_index
+from .risk.risk_agent import check_risks
 
-ROOT = Path(__file__).resolve().parents[1]
 FRONTEND = ROOT / "frontend"
-TEXT_DIR = ROOT / "data" / "doc-txt"
 ProcurementRegime = Literal["44-ФЗ", "223-ФЗ"]
 
 app = FastAPI(title="Анализатор юридических документов")
@@ -47,7 +46,9 @@ def document_metadata(document_id: str):
     if not path.is_file():
         raise HTTPException(404, "Договор не найден.")
     try:
-        return json.loads(path.with_suffix(".json").read_text(encoding="utf-8"))
+        metadata = json.loads(path.with_suffix(".json").read_text(encoding="utf-8"))
+        metadata.pop("table_offsets", None)
+        return metadata
     except FileNotFoundError:
         # У документов, загруженных до появления выбора закона, режим неизвестен.
         return {"document_id": document_id, "procurement_regime": None}
@@ -60,7 +61,7 @@ def document_fields(document_id: str):
     except FileNotFoundError as exc:
         raise HTTPException(404, "Договор не найден.") from exc
     try:
-        result = extract_fields(segment_text(text))
+        result = extract_fields(segment_text(text), table_offsets=table_offsets(document_id))
         save_card(text, result)
         return result
     except (OutputParserException, ValidationError) as exc:
@@ -86,6 +87,11 @@ class DocumentQuestion(ChatRequest):
     document_id: str
 
 
+def table_offsets(document_id):
+    metadata = document_path(document_id).with_suffix(".json")
+    return json.loads(metadata.read_text(encoding="utf-8")).get("table_offsets", ()) if metadata.is_file() else ()
+
+
 @app.post("/ask")
 def document_question(request: DocumentQuestion):
     try:
@@ -93,7 +99,8 @@ def document_question(request: DocumentQuestion):
     except FileNotFoundError as exc:
         raise HTTPException(404, "Договор не найден.") from exc
     try:
-        return ask(request.document_id, request, segment_text(text))
+        return ask(request.document_id, request, segment_text(text),
+                   table_offsets=table_offsets(request.document_id))
     except (IndexUnavailable, sqlite3.Error) as exc:
         raise HTTPException(503, str(exc)) from exc
     except (OpenAIError, OutputParserException, ValueError) as exc:
@@ -119,7 +126,8 @@ def analyze(file: UploadFile, procurement_regime: Annotated[ProcurementRegime, F
     try:
         with temporary:
             temporary.write(extracted.text.encode("utf-8"))
-        metadata_path.write_text(json.dumps(metadata, ensure_ascii=False), encoding="utf-8")
+        stored = dict(metadata, table_offsets=extracted.table_offsets) if extracted.table_offsets else metadata
+        metadata_path.write_text(json.dumps(stored, ensure_ascii=False), encoding="utf-8")
         path.replace(text_path)
     except OSError:
         metadata_path.unlink(missing_ok=True)

@@ -9,8 +9,8 @@ from unittest.mock import patch
 import httpx
 import numpy as np
 
-from backend import retrieval as r
-from backend.segment import segment_text
+from backend.common.segment import segment_text
+from backend.rag import retrieval as r
 
 
 class FakeEmbedder:

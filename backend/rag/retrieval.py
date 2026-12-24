@@ -1,12 +1,14 @@
 """Индекс и гибридный поиск в границах одной загрузки договора."""
+import hashlib
 import os
 import re
 import sqlite3
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from functools import lru_cache
 from threading import Lock
+from urllib.parse import urlsplit
 
 import httpx
 import numpy as np
@@ -37,14 +39,39 @@ class IndexUnavailable(RuntimeError):
 class Embedder:
     url: str
     model: str
+    provider: str = "ollama"
+    api_key: str = field(default="", repr=False)
+    revision: str = "1"
 
     @classmethod
     def configured(cls):
         config = {**dotenv_values(ROOT / ".env"), **os.environ}
-        return cls(config.get("OLLAMA_BASE_URL", "http://127.0.0.1:11434").rstrip("/"),
-                   config.get("OLLAMA_EMBED_MODEL", "bge-m3:latest"))
+        provider = (config.get("EMBEDDING_PROVIDER") or "ollama").strip().lower()
+        if provider == "ollama":
+            return cls(config.get("OLLAMA_BASE_URL", "http://127.0.0.1:11434").rstrip("/"),
+                       config.get("OLLAMA_EMBED_MODEL", "bge-m3:latest"))
+        if provider != "openai":
+            raise IndexUnavailable("Укажите EMBEDDING_PROVIDER=ollama или EMBEDDING_PROVIDER=openai.")
+        required = ("EMBEDDING_BASE_URL", "EMBEDDING_MODEL", "EMBEDDING_API_KEY")
+        missing = [key for key in required if not (config.get(key) or "").strip()]
+        if missing:
+            raise IndexUnavailable("Заполните в .env: " + ", ".join(missing))
+        url = config["EMBEDDING_BASE_URL"].strip().rstrip("/")
+        try:
+            parts = urlsplit(url)
+            if (parts.scheme not in ("http", "https") or not parts.hostname or parts.username is not None
+                    or parts.query or parts.fragment or parts.path.endswith("/embeddings")):
+                raise ValueError
+        except ValueError:
+            raise IndexUnavailable("Проверьте EMBEDDING_BASE_URL. Нужен базовый URL без /embeddings и ключа.") from None
+        return cls(url, config["EMBEDDING_MODEL"].strip(), provider=provider,
+                   api_key=config["EMBEDDING_API_KEY"].strip(), revision=config.get("EMBEDDING_REVISION") or "1")
 
     def version(self):
+        if self.provider == "openai":
+            # У совместимого API нет аналога digest Ollama. Ключ доступа в индекс не входит.
+            identity = f"{self.url}\n{self.model}\n{self.revision}"
+            return "openai:" + hashlib.sha256(identity.encode()).hexdigest()
         try:
             response = httpx.get(self.url + "/api/tags", timeout=5, trust_env=not local_server(self.url))
             response.raise_for_status()
@@ -56,20 +83,38 @@ class Embedder:
             raise IndexUnavailable("Не удалось получить список моделей Ollama. Проверьте OLLAMA_BASE_URL.") from exc
         raise IndexUnavailable(f"В Ollama отсутствует модель {self.model}.")
 
+    def _openai_embeddings(self, inputs):
+        response = httpx.post(self.url + "/embeddings", headers={"Authorization": f"Bearer {self.api_key}"},
+                              json={"model": self.model, "input": inputs, "encoding_format": "float"},
+                              timeout=httpx.Timeout(120, connect=5), trust_env=not local_server(self.url))
+        response.raise_for_status()
+        # Ответ может прийти в другом порядке. Каждому фрагменту нужен ровно один вектор.
+        rows = sorted(response.json()["data"], key=lambda row: row["index"])
+        if [row["index"] for row in rows] != list(range(len(inputs))):
+            raise ValueError("Неверные индексы эмбеддингов")
+        return [row["embedding"] for row in rows]
+
     def encode(self, inputs):
         try:
-            response = httpx.post(self.url + "/api/embed", json={"model": self.model, "input": inputs, "truncate": False},
-                                  timeout=httpx.Timeout(120, connect=5), trust_env=not local_server(self.url))
-            response.raise_for_status()
-            vectors = np.asarray(response.json()["embeddings"], dtype="<f4")
+            if self.provider == "openai":
+                data = self._openai_embeddings(inputs)
+            else:
+                response = httpx.post(self.url + "/api/embed",
+                                      json={"model": self.model, "input": inputs, "truncate": False},
+                                      timeout=httpx.Timeout(120, connect=5), trust_env=not local_server(self.url))
+                response.raise_for_status()
+                data = response.json()["embeddings"]
+            vectors = np.asarray(data, dtype="<f4")
             if vectors.ndim != 2 or vectors.shape[0] != len(inputs) or not vectors.shape[1]:
                 raise ValueError("Размер матрицы эмбеддингов")
             lengths = np.linalg.norm(vectors, axis=1, keepdims=True)
             if not np.all(np.isfinite(lengths) & (lengths > 0)):
                 raise ValueError("Недопустимый вектор")
             return vectors / lengths
-        except (httpx.HTTPError, KeyError, TypeError, ValueError) as exc:
-            raise IndexUnavailable(f"Не удалось получить эмбеддинги {self.model} через Ollama.") from exc
+        except httpx.HTTPStatusError as exc:
+            raise IndexUnavailable(f"Сервер эмбеддингов вернул HTTP {exc.response.status_code}.") from exc
+        except (httpx.HTTPError, httpx.InvalidURL, KeyError, TypeError, ValueError, OverflowError) as exc:
+            raise IndexUnavailable(f"Не удалось получить эмбеддинги {self.model} через {self.provider}.") from exc
 
 
 def chunks(clauses):
@@ -119,11 +164,11 @@ def ensure_index(document_id, clauses=None, embedder=None):
             batch = fragments[i:i + 16]
             vectors = embedder.encode(["passage: " + fragment[-1] for fragment in batch])
             if dimension is not None and vectors.shape[1] != dimension:
-                raise IndexUnavailable("Размер векторов Ollama изменился при индексации.")
+                raise IndexUnavailable("Размер векторов изменился при индексации.")
             dimension = vectors.shape[1]
             rows.extend((*key, *frag, vec.astype("<f4", copy=False).tobytes()) for frag, vec in zip(batch, vectors))
         if embedder.version() != version:
-            raise IndexUnavailable("Модель Ollama изменилась во время индексации. Повторите запрос.")
+            raise IndexUnavailable("Модель эмбеддингов изменилась во время индексации. Повторите запрос.")
         with db:
             db.executemany("INSERT OR IGNORE INTO fragments VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", rows)
     return key

@@ -29,6 +29,79 @@ class FakeEmbedder:
         return np.asarray(vectors, dtype="<f4")
 
 
+class EmbeddingProviderTests(unittest.TestCase):
+    def setUp(self):
+        self.settings = {
+            "EMBEDDING_PROVIDER": "openai",
+            "EMBEDDING_BASE_URL": "https://vectors.example/v1/",
+            "EMBEDDING_MODEL": "test-vector",
+            "EMBEDDING_API_KEY": "vector-key",
+            "LLM_API_KEY": "chat-key",
+        }
+        for patcher in (patch.dict("os.environ", {}, clear=True),
+                        patch.object(r, "dotenv_values", return_value=self.settings),
+                        patch.object(httpx, "get", side_effect=AssertionError("Unexpected model lookup"))):
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
+    def test_existing_ollama_settings_still_apply(self):
+        self.settings.clear()
+        self.settings.update(OLLAMA_BASE_URL="http://localhost:11434/", OLLAMA_EMBED_MODEL="bge-m3")
+        self.assertEqual(r.Embedder.configured(), r.Embedder("http://localhost:11434", "bge-m3"))
+
+    def test_missing_settings_never_use_chat_credentials_or_another_server(self):
+        for name in ("EMBEDDING_API_KEY", "EMBEDDING_BASE_URL", "EMBEDDING_MODEL"):
+            with self.subTest(name=name), patch.dict(self.settings, {name: " "}):
+                with self.assertRaisesRegex(r.IndexUnavailable, name):
+                    r.Embedder.configured()
+        with patch.dict(self.settings, EMBEDDING_PROVIDER="unknown"):
+            with self.assertRaisesRegex(r.IndexUnavailable, "EMBEDDING_PROVIDER"):
+                r.Embedder.configured()
+        for url in ("not-a-url", "https://server/v1/embeddings", "https://server/v1?key=private"):
+            with self.subTest(url=url), patch.dict(self.settings, EMBEDDING_BASE_URL=url):
+                with self.assertRaisesRegex(r.IndexUnavailable, "EMBEDDING_BASE_URL"):
+                    r.Embedder.configured()
+
+    def test_openai_request_reorders_batch_and_normalizes(self):
+        model = r.Embedder.configured()
+        inputs = ["passage: Первый", "passage: Второй"]
+        response = httpx.Response(200, request=httpx.Request("POST", model.url), json={
+            "data": [{"index": 1, "embedding": [0, 2]}, {"index": 0, "embedding": [3, 0]}]})
+        with patch.object(httpx, "post", return_value=response) as post:
+            vectors = model.encode(inputs)
+        self.assertEqual(post.call_args.args[0], "https://vectors.example/v1/embeddings")
+        self.assertEqual(post.call_args.kwargs["headers"], {"Authorization": "Bearer vector-key"})
+        self.assertEqual(post.call_args.kwargs["json"],
+                         {"input": inputs, "model": "test-vector", "encoding_format": "float"})
+        np.testing.assert_array_equal(vectors, np.eye(2))
+        self.assertNotIn("vector-key", repr(model))
+
+    def test_index_depends_on_endpoint_model_and_revision_but_not_api_key(self):
+        version = r.Embedder.configured().version()
+        with patch.dict(self.settings, EMBEDDING_API_KEY="rotated"):
+            self.assertEqual(version, r.Embedder.configured().version())
+        for key, value in (("EMBEDDING_BASE_URL", "https://other.example/v1"),
+                           ("EMBEDDING_MODEL", "other"), ("EMBEDDING_REVISION", "2")):
+            with self.subTest(key=key), patch.dict(self.settings, {key: value}):
+                self.assertNotEqual(version, r.Embedder.configured().version())
+
+    def test_reject_invalid_vectors_and_hide_error_body(self):
+        model = r.Embedder.configured()
+        request = httpx.Request("POST", model.url)
+        first = {"index": 0, "embedding": [1, 0]}
+        for rows in ([first], [first, first], [first, {"index": 1, "embedding": [0, 0]}],
+                     [first, {"index": 1, "embedding": [1]}], [first, {"index": 2, "embedding": [1, 2]}]):
+            response = httpx.Response(200, request=request, json={"data": rows})
+            with self.subTest(rows=rows), patch.object(httpx, "post", return_value=response):
+                with self.assertRaises(r.IndexUnavailable):
+                    model.encode(["a", "b"])
+        response = httpx.Response(401, request=request, text="invalid vector-key")
+        with patch.object(httpx, "post", return_value=response):
+            with self.assertRaisesRegex(r.IndexUnavailable, "401") as exc:
+                model.encode(["query: Срок"])
+        self.assertNotIn("vector-key", str(exc.exception))
+
+
 class RetrievalTests(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()

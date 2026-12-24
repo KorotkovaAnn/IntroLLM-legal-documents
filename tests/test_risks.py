@@ -1,6 +1,7 @@
 """Автономные проверки оценщика рисков, без запросов к модели."""
 import json
 import unittest
+from contextlib import contextmanager
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
@@ -10,11 +11,23 @@ from eval.risk import runner as risks
 from eval.risk.metrics import best_set, cites, metrics, norm_versions, score_document
 
 
+@contextmanager
+def missing_regime(doc_id):
+    """Имитируем пропуск в разметке, не меняя настоящий режим закупки."""
+    gold = json.loads(risks.GOLD.read_bytes())
+    doc = next(d for d in gold["documents"] if d["id"] == doc_id)
+    doc.update(procurement_regime=None, regime_status="unconfirmed")
+    with patch.object(risks, "GOLD") as source:
+        source.read_bytes.return_value = json.dumps(gold, ensure_ascii=False).encode()
+        yield
+
+
 class RiskMetricsTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         gold = json.loads(risks.GOLD.read_bytes())
         cls.docs = gold["documents"]
+        cls.summary = gold["summary"]
         cls.texts, cls.norms = risks.prepare(cls.docs, risks.ROOT / gold["source_dir"])
 
     def reference(self, doc):
@@ -29,10 +42,14 @@ class RiskMetricsTest(unittest.TestCase):
     def score(self, doc, checks):
         return score_document(doc, dict(checks=checks), self.texts[doc["id"]], self.norms)
 
-    def test_reference_round_trip_for_all_24_checks(self):
+    def test_reference_round_trip_for_all_checks(self):
         rows = [r for d in self.docs for r in self.score(d, self.reference(d)[::-1])]
         stats = metrics(rows)
-        self.assertEqual((stats["total"], stats["tp"], stats["tn"], stats["insufficient"]), (24, 11, 12, 1))
+        labels = self.summary["risk_labels"]
+        self.assertEqual(
+            (stats["total"], stats["tp"], stats["tn"], stats["insufficient"]),
+            (self.summary["risks"], labels["risk_found"], labels["not_found"], labels["insufficient"]),
+        )
         for key in ("accuracy", "precision", "recall", "f1", "clause_coverage", "norm_coverage",
                     "correct_with_sources"):
             self.assertEqual(stats[key], 1, key)
@@ -50,7 +67,7 @@ class RiskMetricsTest(unittest.TestCase):
         self.assertEqual(stats["f1"], .5)
 
     def test_technical_issue_cannot_match_insufficient_or_negative(self):
-        doc = self.docs[-1]
+        doc = next(d for d in self.docs if d["id"] == "D08")
         checks = self.reference(doc)
         for check in checks:
             check.update(status="insufficient", issue_kind="technical")
@@ -97,7 +114,7 @@ class RiskMetricsTest(unittest.TestCase):
         self.assertFalse(norm_versions([dict(norm, quote="фиктивный текст")], self.norms))
 
     def test_cli_skips_unknown_regime_then_resumes_and_scores_offline(self):
-        with TemporaryDirectory() as tmp, patch.object(risks, "RESULTS", Path(tmp)), \
+        with missing_regime("D07"), TemporaryDirectory() as tmp, patch.object(risks, "RESULTS", Path(tmp)), \
                 patch.object(risks.risk_agent, "get_model") as model, \
                 patch.object(risks.risk_agent, "check_risks") as agent, patch("builtins.print"):
             model.return_value.model_name = "mock"
@@ -124,7 +141,7 @@ class RiskMetricsTest(unittest.TestCase):
                 risks.main(resume + ["--regime", "D07=44"])
 
     def test_stopped_run_is_pending_and_execution_error_is_counted(self):
-        with TemporaryDirectory() as tmp, patch.object(risks, "RESULTS", Path(tmp)), \
+        with missing_regime("D07"), TemporaryDirectory() as tmp, patch.object(risks, "RESULTS", Path(tmp)), \
                 patch.object(risks.risk_agent, "get_model") as model, \
                 patch.object(risks.risk_agent, "check_risks", side_effect=ValueError("test")) as agent, \
                 patch("builtins.print"):

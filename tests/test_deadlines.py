@@ -1,5 +1,4 @@
 """Проверка сроков без обращения к серверу модели."""
-import json
 import unittest
 from unittest.mock import patch
 
@@ -10,9 +9,6 @@ from backend.fields.deadlines import explicit_deadlines, service_events, staged_
 from backend.fields.extractor import extract_fields, prepare_extraction
 from backend.fields.field_schemas import Deadlines
 from backend.fields.field_tasks import task_contexts
-
-from eval.common import GOLD, ROOT
-from eval.fields.runner import run_document
 
 HEADER = ("Начало поставки товара | Окончание поставки товара | "
           "Окончание поставки товара (включая срок поставки, срок приемки и срок оплаты)")
@@ -183,24 +179,24 @@ class DeadlineTests(unittest.TestCase):
         self.assertEqual(tasks["documents"], ["4.1", "4.2"])
         self.assertEqual(tasks["inspection"], ["4.3"])
 
-    @unittest.skipUnless(GOLD.is_file(), "Нет разметки")
-    def test_local_deadlines_without_generated_records(self):
-        data = json.loads(GOLD.read_bytes())
-        folder = ROOT / data["source_dir"]
+    def test_empty_model_response_preserves_rule_and_schedule_with_offsets(self):
+        advance = "Авансовый платеж не предусмотрен."
+        inspection = "Приемка поставленного товара по количеству производится в течение 3 дней."
+        table = "График поставки\n" + stage(1) + "Поставщик"
+        text = "\n".join([advance, inspection, table])
+        clauses = [clause(advance, "2.1"), clause(inspection, "4.3", text.index(inspection)),
+                   clause(table, "app1", text.index(table))]
+
         with patch("backend.fields.extractor.get_model") as model:
             model.return_value.with_structured_output.return_value = RunnableLambda(lambda _: Deadlines(records=[]))
-            for doc in data["documents"]:
-                if not (folder / doc["filename"]).exists():
-                    continue
-                with self.subTest(doc=doc["id"]):
-                    g = run_document(doc, folder, False, groups=["deadlines"])["deadlines"]
-                    self.assertEqual(g["retrieval"]["retrieved"], g["counts"]["expected"])
-                    self.assertFalse(g["counts"]["review_facts"])
-                    if doc["id"] in {"D01", "D02"}:
-                        self.assertGreaterEqual(g["counts"]["predicted"], {"D01": 5, "D02": 12}[doc["id"]])
-                        self.assertTrue(all(i["source_overlap"] for i in g["items"] if i.get("prediction")))
-                    if doc["id"] == "D02":
-                        stages = [i for i in g["items"] if i["id"].split("-")[-1].startswith(("delivery", "stage"))
-                                  and i["id"][-1].isdigit()]
-                        self.assertEqual(len(stages), 10)
-                        self.assertTrue(all(i["outcome"] == "exact" for i in stages))
+            group = extract_fields(clauses, groups=["deadlines"])["groups"]["deadlines"]
+
+        self.assertCountEqual([(r["method"], r["candidate_ids"], r["records"]) for r in group["requests"]],
+                              [("rule", ["2.1"], 1), ("table", ["app1"], 2), ("llm", ["4.3"], 0)])
+        self.assertEqual(group["status"], "found")
+        self.assertFalse(group["review_facts"])
+        self.assertEqual([(f["clause_id"], f["attributes"]["term"]) for f in group["facts"]],
+                         [("app1", "С 01.03.2027 по 05.03.2027"), ("app1", "По 22.04.2027"),
+                          ("2.1", "не предусмотрен")])
+        for fact in group["facts"]:
+            self.assertEqual(text[fact["start"]:fact["end"]], fact["quote"])

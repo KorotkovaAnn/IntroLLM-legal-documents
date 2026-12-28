@@ -1,0 +1,4 @@
+# Дополнительно к requirements.txt только для eval.rag.ablation --extended
+torch>=2.6,<3
+transformers>=4.57.1,<5
+sentencepiece>=0.2.1,<1

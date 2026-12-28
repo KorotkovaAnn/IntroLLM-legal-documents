@@ -1,6 +1,7 @@
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from backend.rag import document_chat
@@ -10,6 +11,8 @@ from eval.rag import runner as rag
 from eval.rag.judge import Checks, Correctness, FactCheck, Item, evaluate, valid_source
 from eval.rag.metrics import covered, matched, question_only, report, score
 from eval.rag.runner import generate
+from tests.test_document_chat import Model
+from tests.test_retrieval import FakeEmbedder
 
 
 A = dict(clause_id="app", start=20, end=30)
@@ -25,6 +28,33 @@ ROW = dict(top6=[A, B], context=[[A], [B]], answer=ANSWER,
 
 
 class RagTest(unittest.TestCase):
+    def test_chat_and_final_report_use_all_ten_hits(self):
+        text = "\n".join(f"1.{i}. Склад номер {i} находится в Тюмени." for i in range(1, 13))
+        question = dict(QUESTION, question="Где находится склад?", kind="fact", answerability="full",
+                        required_claims=[dict(id="f", evidence_sets=[["warehouse"]])])
+        start = text.index("1.10.")
+        doc = dict(id="D01", chat=[question], text_sha256="b" * 64,
+                   evidence={"warehouse": dict(clause_id="1.10", start=start, end=start + 5)})
+        with TemporaryDirectory() as tmp, patch("builtins.print"), \
+                patch.object(rag, "load_document", return_value=SimpleNamespace(text=text, table_offsets=[])), \
+                patch.object(rag.retrieval, "DB", Path(tmp) / "index.sqlite3"), \
+                patch.object(rag.retrieval.Embedder, "configured", return_value=FakeEmbedder()), \
+                patch.object(document_chat, "get_model", return_value=Model([])):
+            folder = Path(tmp)
+            rag.collect(folder, [doc], folder, workers=1, retrieval_only=False)
+            row = load(folder / "q.json")
+            self.assertNotIn("error", row)
+            self.assertEqual(len(row["top10"]), 10)
+            self.assertEqual(row["top6"], row["top10"][:6])
+            self.assertEqual(row["context"][0], row["top10"])
+            metrics = report(folder, [doc])["metrics"]
+            self.assertEqual(metrics["Recall@6"], "0/1 (0.0%)")
+            self.assertEqual(metrics["Recall@10"], "1/1 (100.0%)")
+            self.assertEqual(metrics["Все факты в топ-10"], "1/1 (100.0%)")
+            del row["top10"]
+            save(folder / "q.json", row)
+            self.assertNotIn("Recall@10", report(folder, [doc])["metrics"])
+
     def test_classic_version_is_checked_on_resume(self):
         with TemporaryDirectory() as tmp, patch.object(rag, "RESULTS", Path(tmp)), \
                 patch.object(rag.retrieval.Embedder, "configured") as embedder, \
@@ -38,12 +68,22 @@ class RagTest(unittest.TestCase):
             folder = collect.call_args.args[0]
             self.assertEqual(load(folder / "run.json")["classic_version"], rag.CLASSIC_VERSION)
             self.assertEqual(load(folder / "run.json")["generation"], "classic")
+            self.assertEqual(load(folder / "run.json")["retrieval"], "dense")
+            self.assertEqual(load(folder / "run.json")["top_k"], 10)
             self.assertEqual(len(judge.call_args.args[1]), 2)
             self.assertEqual(judge.call_args.args[2], 3)
             with patch("sys.argv", ["eval.rag", "--resume", str(folder)]):
                 rag.main()
             self.assertEqual(collect.call_count, 2)
             meta = load(folder / "run.json")
+            legacy = {key: value for key, value in meta.items() if key not in ("retrieval", "top_k")}
+            save(folder / "run.json", legacy)
+            with patch("sys.argv", ["eval.rag", "--resume", str(folder), "--retrieval-only"]), \
+                    patch("sys.stderr"), self.assertRaises(SystemExit):
+                rag.main()
+            with patch("sys.argv", ["eval.rag", "--resume", str(folder), "--report-only"]):
+                rag.main()
+            self.assertEqual(load(folder / "run.json"), legacy)
             save(folder / "run.json", dict(meta, classic_version=rag.CLASSIC_VERSION - 1))
             with patch("sys.argv", ["eval.rag", "--resume", str(folder)]), patch("sys.stderr"), self.assertRaises(SystemExit):
                 rag.main()
@@ -66,6 +106,15 @@ class RagTest(unittest.TestCase):
         self.assertEqual(info["context_missed"], ["x"])
         self.assertTrue(info["correct"])
         self.assertFalse(info["grounded"])
+
+    def test_recovery_is_relative_to_the_full_initial_search(self):
+        row = dict(ROW, top6=[A], top10=[A, B], context=[[A, B]])
+        counts, info = score(row, QUESTION, EVIDENCE)
+        self.assertEqual((counts["top6"], counts["top10"], counts["recovered"]), (0, 1, 0))
+        self.assertEqual(info["top10_missed"], [])
+        self.assertEqual(counts["top10_all"], 1)
+        self.assertEqual(score(dict(row, context=[[A]]), QUESTION, EVIDENCE)[0]["lost"], 1)
+        self.assertEqual(score(dict(ROW, top6=[A], context=[[A, B]]), QUESTION, EVIDENCE)[0]["recovered"], 1)
 
     def test_no_evidence_and_unexplained_refusal(self):
         q = dict(QUESTION, required_claims=[dict(CLAIM, evidence_sets=[])])

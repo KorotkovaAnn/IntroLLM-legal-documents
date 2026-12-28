@@ -396,7 +396,9 @@ footer a{font-size:13px}
  #fields .definition,#chat .definition{padding:10px 0}
  #fields .definition b,#chat .definition b,#fields summary{font-size:12px}
  #fields summary{padding:9px 0}
- #chat .definitions .definition{padding:17px 0}
+ #chat .definitions .definition{display:flex;padding:10px 0}
+ #chat .statline{display:flex}
+ #chat .statline>div{display:block}
  #chat .barrow{padding-block:7px}
  #chat .examples>div{padding:14px}
  #chat .examples{margin-top:13px}
@@ -420,6 +422,255 @@ footer a{font-size:13px}
  #method .panel>details:last-child{margin-bottom:0}
 }
 
+.experiment td strong{color:#205ca8;background:var(--soft);border-radius:5px;box-shadow:0 0 0 4px var(--soft)}
+.experiment td small{margin-top:5px;line-height:1.35}
+.experiment .muted+.muted{margin-top:6px}
+.experiment td:before{overflow-wrap:anywhere}
+@media screen and (min-width:741px){
+ .experiment th,.experiment td{padding-inline:clamp(6px, .75vw, 12px)}
+}
+@media screen and (min-width:420px) and (max-width:740px){
+ .search-results .reflow tr{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media print{
+ .search-results{break-before:page;margin-top:0}
+ .experiment{break-inside:avoid}
+ .experiment .wide table :is(th,td){font-size:10px;padding:8px 4px}
+ .experiment .wide table thead th{font-size:9px}
+ .experiment td small{font-size:9px;margin-top:3px}
+ .experiment td strong{box-shadow:0 0 0 2px var(--soft)}
+}
+
+/* Архитектура. Схемы доступны без скриптов и при печати. */
+@media screen and (min-width:721px) and (max-width:860px){
+ .tabs{gap:12px;justify-content:space-between}.tabs a{font-size:14px;gap:6px;padding:0 2px}
+}
+@media screen and (max-width:490px) {
+ :root{--tab:78px}
+ .tabs{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:1fr 1fr;gap:0}
+ .tabs a{font-size:13px}.tabs a:after{bottom:0;left:8%;right:8%}
+}
+.arch{--wire:#929bb6;--gap:22px;--drop:20px;--fork:32px}
+.arch .switch{margin-left:auto;max-width:100%}
+.arch .switch button{padding-inline:14px;white-space:nowrap}
+.arch-key,.arch-key span,.arch-caption,.arch-head,.arch-module,.arch-line{display:flex;align-items:center}
+.arch-key{flex-wrap:wrap;gap:7px 20px;font-size:12px;color:#565e74;font-weight:620;padding:0 2px}
+.arch-key span{gap:7px}
+.arch-key span:before{content:"";width:10px;height:10px;background:var(--swatch);border-radius:3px}
+.arch-key small{margin-left:auto;font:inherit;color:var(--muted)}
+.arch-user{--fg:#116650;--bg:#e9f9f2;--edge:#b9e6d3;--swatch:#44b68b}
+.arch-code{--fg:#394461;--bg:#f4f6fb;--edge:#dce1ec;--swatch:#9ba6bf}
+.arch-store{--fg:#245da4;--bg:#edf5ff;--edge:#c6defc;--swatch:#5797e5}
+.arch-model{--fg:#5843c5;--bg:#f2efff;--edge:#d9d2fa;--swatch:#8673e9}
+.arch-eval{--fg:#905608;--bg:#fff7e3;--edge:#f3dfaa;--swatch:#e6ab41}
+.arch-pane{margin-top:14px}
+@media screen{.js .arch-pane:not(.is-shown){display:none}}
+.arch-map{display:grid;grid-template-areas:"eval main services";grid-template-columns:1fr 3fr 1fr;gap:14px}
+.arch-main{grid-area:main;display:flex;flex-direction:column}
+.arch-main>.arch-row{flex:1}
+.arch-aside{display:flex;flex-direction:column;grid-area:eval}
+.arch-services{grid-area:services}
+.arch-aside,.arch-main,.arch-detail,.arch-demo{padding:18px}
+.arch-main,.arch-detail{background:radial-gradient(#e3e5f1 .8px,transparent 1px) center top / 15px 15px,#fcfcff}
+.arch-head{font-size:16px;letter-spacing:-.025em;gap:8px;margin-bottom:16px}
+.arch-head .ic{color:var(--purple)}
+.arch-head small{margin-left:auto;font-size:12px;font-weight:610;letter-spacing:0;color:var(--muted)}
+.arch-node{display:block;color:var(--fg);background:var(--bg);border:1px solid var(--edge);text-align:center;border-radius:11px;padding:11px 9px;min-width:0;font-size:13px;line-height:1.35;overflow-wrap:anywhere}
+.arch-node b{display:block;letter-spacing:-.01em;font-weight:760;text-wrap:balance}
+.arch-node small{display:block;font-size:12px;font-weight:550;line-height:1.43;margin-top:4px;color:#525c74;text-wrap:pretty}
+.arch-node>.ic{margin:0 auto 6px;display:block;width:20px;height:20px}
+.arch-side-list{flex:1;display:flex;flex-direction:column;justify-content:space-between}
+.arch-side-list .arch-node{text-align:left;padding:13px 12px}
+.arch-services .arch-side-list{gap:10px}
+.arch-services .arch-node{flex:1;display:flex;flex-direction:column;justify-content:center}
+.arch-row{display:grid;grid-template-columns:repeat(var(--count,3),minmax(0,1fr));gap:var(--gap)}
+.arch-pair{--count:2}
+.arch-line{gap:var(--gap)}
+.arch-line>.arch-node{flex:1;align-self:stretch}
+.arch-line>.arch-node+.arch-node,.arch-down,.arch-split,.arch-module{position:relative}
+/* Стрелки остаются на центрах узлов при изменении ширины и высоты текста. */
+.arch-line>.arch-node+.arch-node:before,.arch-line>.arch-node+.arch-node:after,.arch-down:before,.arch-down:after,.arch-split:before,.arch-split i:after,.arch-split i:before{content:"";position:absolute}
+.arch-line>.arch-node+.arch-node:before{right:calc(100% + 4px);top:50%;width:calc(var(--gap) - 4px);border-top:1.5px solid var(--wire)}
+.arch-line>.arch-node+.arch-node:after{right:calc(100% + 3px);top:calc(50% - 3px);border:3.5px solid transparent;border-left:5px solid var(--wire);border-right:0}
+.arch-down{height:var(--drop);flex:1 0 var(--drop);display:block}
+.arch-down:before,.arch-split:before,.arch-split i:before{top:0;bottom:3px;left:50%;border-left:1.5px solid var(--wire)}
+.arch-down:after,.arch-split i:after,.arch-join:after{left:calc(50% - 3px);bottom:1px;border:3.5px solid transparent;border-top:5px solid var(--wire);border-bottom:0}
+.arch-split{display:grid;grid-template-columns:repeat(var(--count,3),minmax(0,1fr));gap:var(--gap);height:var(--fork)}
+.arch-split:before{height:50%}
+.arch-split i{display:block;position:relative;align-self:end;height:50%}
+.arch-split i:before{top:-1px}
+.arch-split i:first-child:before,.arch-split i:last-child:before{width:calc(100% + var(--gap));border-top:1.5px solid var(--wire);border-radius:7px 0 0}
+.arch-split i:last-child:before{right:calc(50% - 1px);left:auto;border-left:0;border-right:1.5px solid var(--wire);border-radius:0 7px 0 0}
+.arch-split:not(.arch-pair) i:last-child:before{width:calc(100% + var(--gap) + 1px)}
+.arch-split.arch-pair i:is(:first-child,:last-child):before{width:calc(50% + var(--gap)/2 + 1px)}
+.arch-from-end:before{left:calc(100% - (100% - 2*var(--gap))/6)}
+.arch-from-end i:last-child:before{border-radius:0}
+.arch-join{transform:rotate(180deg)}
+.arch-join i:before{bottom:0}.arch-join i:after{content:none}
+.arch-join:after{content:"";position:absolute;top:1px;bottom:auto;transform:rotate(180deg)}
+.arch-path{position:relative;padding:11px 9px 10px;background:white;border-radius:14px;border:1px solid #dfe2ef;box-shadow:0 3px 8px #3b397007;display:grid;grid-template-rows:auto 1fr auto 1fr auto 1fr;--drop:17px}
+.js .arch-path{transition:border-color .15s,box-shadow .15s}
+.js .arch-path:hover,.arch-path:focus-within{border-color:#afa5f4;box-shadow:0 3px 16px #5147c51c}
+.arch-module{position:static;gap:7px;font-size:15px;letter-spacing:-.025em;line-height:1.3;font-weight:760;margin:0 3px 11px;text-align:left;color:var(--ink);cursor:default}
+.js .arch-module{cursor:pointer}
+.js .arch-module:after{content:"";position:absolute;inset:0;border-radius:14px;z-index:1}
+.arch-module .ic{color:var(--accent)}
+.arch-module .ic:last-child{margin-left:auto;color:var(--muted);height:15px;width:15px;display:none}
+.js .arch-module .ic:last-child{display:block}
+.arch-path:hover .arch-module,.arch-path:hover .arch-module .ic:last-child{color:var(--accent)}
+.arch-path .arch-node{display:flex;flex-direction:column;justify-content:center;padding:9px 4px;border-radius:8px}
+.arch-out{display:flex;align-items:center;justify-content:center;gap:12px;padding:12px 14px;text-align:left}
+.arch-out>.ic{margin:0;flex:none;width:23px;height:23px}
+.arch-out small{margin-top:2px}
+.arch-caption{justify-content:space-between;gap:16px;margin:0 2px 14px}
+.arch-caption h3{font-size:18px}
+.arch-caption p{font-size:13px;color:var(--muted);margin-top:3px}
+.arch-caption .textlink{margin:0;flex:none;font-size:13px}
+.arch-caption .ic{width:15px}
+.arch-deep{display:grid;grid-template-columns:minmax(0,2.1fr) minmax(0,1fr);align-items:start;gap:16px}
+.arch-detail{--drop:22px;padding:24px}
+.arch-detail .arch-node{padding:12px 15px;font-size:14px}
+.arch-detail .arch-node small{font-size:13px;text-wrap:balance}
+.arch-detail .arch-node b{font-size:14px}
+.arch-detail .arch-node small em{font-style:normal;font-weight:730}
+.arch-detail>.arch-node{margin-inline:auto;width:86%}
+.arch-detail .arch-out{width:100%}
+.arch-detail .arch-out small{text-wrap:pretty}
+.arch-detail .arch-retry{border:1.5px dashed #ab9ff0;background:white;--fg:#5843c5}
+.arch-input{grid-column:1/-1;padding:0 20px}
+.arch-input p{margin:0 0 14px}
+.arch .intro{scroll-margin-top:calc(var(--tab) + 15px)}
+.arch-demo{padding:21px}
+.arch-demo .arch-head{margin-bottom:6px}
+.arch-demo p,.arch-demo blockquote{margin:10px 0 0;color:#505871;font-size:13px;line-height:1.6}
+.arch-demo .arch-label{margin:0;color:var(--muted);font-size:12px}
+.arch-demo h4:not(:first-child){font-size:14px;margin-top:18px}
+.arch-demo blockquote{border-radius:0 9px 9px 0;border-left:3px solid #9283f0;padding:11px 14px;background:#f7f6fe}
+.arch-demo mark{color:#342c7b;background:#e6e1ff;border-radius:3px;padding:0 2px}
+.arch-demo details{margin-top:15px;border-top:1px solid var(--line)}
+.arch-demo summary{font-size:13px;padding:14px 0 0;color:var(--purple)}
+.arch-demo .arch-fact{padding:13px 14px;margin-top:14px;background:#eaf8f3;border-radius:10px;color:#175c4b}
+.arch-fact strong{display:block;font-size:16px;margin-bottom:4px}
+.arch-demo code{font-size:12px;overflow-wrap:anywhere;color:var(--ink)}
+.arch .intro p span{white-space:nowrap}
+
+@media screen and (min-width:1051px) and (max-width:1279px){
+ .arch-aside .arch-head{font-size:clamp(13px,1.2vw,15px)}
+}
+@media screen and (max-width:1160px){
+ .arch{--gap:17px}
+ .arch-main,.arch-aside{padding:14px}
+ .arch-map{grid-template-columns:1fr 3.2fr 1fr;gap:10px}
+ .arch-side-list .arch-node{padding:11px 9px}
+ .arch-head{font-size:15px;gap:6px}
+ .arch-path{padding-inline:6px}
+ .arch-module{font-size:14px}
+}
+@media screen and (max-width:1050px){
+ .arch-map{grid-template-areas:"main main" "eval services";grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+ .arch-main,.arch-aside{padding:20px}
+ .arch-key small{display:none}
+ .arch-path{padding-inline:10px}
+ .arch-aside .arch-side-list .arch-node{padding:10px 12px}
+ .arch-detail,.arch-demo{padding:16px}
+ .arch-detail .arch-node{padding:11px 9px}
+ .arch-deep{grid-template-columns:minmax(0,1.8fr) minmax(0,1fr)}
+}
+@media screen and (max-width:920px){
+ .arch .intro{flex-wrap:wrap;gap:12px}
+ .arch .switch{width:100%}.arch .switch button{flex:1}
+ .arch-deep{grid-template-columns:1fr}
+}
+@media screen and (max-width:720px){
+ .arch{--gap:14px;--fork:27px}
+ .arch-main,.arch-aside,.arch-detail,.arch-demo{padding:14px}
+ .arch-key{font-size:11px;gap:5px 13px}.arch-key span{gap:5px}
+ .arch .switch button{padding-inline:6px}
+ .arch .intro{margin-bottom:13px}
+ .arch-head small{font-size:11px}
+ .arch-path{padding-inline:5px}
+ .arch-module{gap:4px;font-size:13px}
+ .arch-module .ic{width:15px}
+ .arch-detail .arch-node small,.arch-node small{font-size:12px}
+ .arch-caption{align-items:flex-start;flex-direction:column;gap:6px}
+ .arch-caption h3{font-size:16px}
+ .arch-node,.arch-detail .arch-node b{font-size:13px}
+}
+@media screen and (max-width:570px){
+ .arch{--gap:10px;--drop:18px;--fork:24px}
+ .arch .switch{gap:1px;padding:3px}
+ .arch .intro p{font-size:12px;text-wrap:balance}
+ .arch .switch button{font-size:12px;padding:8px 3px}
+ .arch-map{grid-template-areas:"main" "eval" "services";grid-template-columns:minmax(0,1fr)}
+ .arch-head{margin-bottom:12px;flex-wrap:wrap}
+ .arch-main .arch-head small{display:none}
+ .arch-line,.arch-main .arch-row,.arch-detail .arch-row:not(.arch-pair){display:flex;flex-direction:column;gap:var(--drop)}
+ .arch-line>.arch-node+.arch-node:before,.arch-line>.arch-node+.arch-node:after{top:auto;right:auto;left:50%;bottom:calc(100% + 3px);width:0;height:calc(var(--drop) - 2px);border:0;border-left:1.5px solid var(--wire)}
+ .arch-line>.arch-node+.arch-node:after{height:0;left:calc(50% - 3px);border:3.5px solid transparent;border-top:5px solid var(--wire);border-bottom:0}
+ .arch-line .arch-node{display:grid;grid-template-columns:20px 1fr;column-gap:12px;text-align:left;padding:10px 12px}
+ .arch-line .arch-node>.ic{grid-row:span 2;align-self:center;margin:0}
+ .arch-main .arch-row,.arch-detail .arch-row:not(.arch-pair){gap:9px;padding-left:14px;border-left:1.5px solid var(--wire);margin-left:3px}
+ .arch-main .arch-row>*:before,.arch-detail .arch-row:not(.arch-pair)>*:before{content:"";position:absolute;top:50%;left:-16px;width:15px;border-top:1.5px solid var(--wire)}
+ .arch-detail .arch-row:not(.arch-pair)>*{position:relative;text-align:left}
+ .arch-split:not(.arch-pair) i{display:none}
+ .arch-split:not(.arch-pair):before{left:3px;right:50%;width:auto;height:auto;bottom:0;top:50%;border-top:1.5px solid var(--wire);border-top-left-radius:7px}
+ .arch-split:not(.arch-pair):after{content:"";position:absolute;left:50%;height:50%;width:0;top:0;border:0;border-left:1.5px solid var(--wire)}
+ .arch-split.arch-join:not(.arch-pair){transform:scaleY(-1)}
+ .arch-path{display:flex;flex-direction:column;padding:11px}
+ .arch-module{gap:7px;font-size:15px;margin-bottom:8px}
+ .arch-module .ic{width:17px}
+ .arch-path .arch-down{height:13px;flex:0 0 13px;margin-left:8px;width:9px}
+ .arch-path .arch-node{text-align:left;padding:7px 9px;display:block;font-size:12px}
+ .arch-path .arch-node :is(b,small){display:inline}
+ .arch-path .arch-node small:before{content:" · "}
+ .arch-node small{margin-top:2px}
+ .arch-out{padding:10px;gap:9px}
+ .arch-detail>.arch-node{width:100%}
+ .arch-detail .arch-row .arch-node{padding:10px 7px}
+ .arch-key{gap:6px 10px}
+ .arch-key span:before{width:8px;height:8px}
+ .arch-services .arch-side-list{gap:8px}
+}
+@media screen and (max-width:370px){
+ .arch .switch button{font-size:11px}
+ .arch .arch-map .card,.arch-detail,.arch-demo{padding:11px}
+ .arch-detail .arch-row.arch-pair .arch-node{padding:9px 5px}
+}
+@media print{
+ .arch{--gap:13px;--drop:14px;--fork:20px}
+ .arch .switch,.arch-key small,.arch-main .arch-head small,.js .arch-module .ic:last-child{display:none}
+ .arch-key{font-size:10px;margin-bottom:10px}
+ .arch-pane,.arch-deep{break-inside:avoid}
+ .arch-pane{margin-top:14px}
+ .arch-pane+.arch-pane{break-before:page;margin-top:0}
+ .arch-map{gap:7px;grid-template-columns:1fr 3.2fr 1fr}
+ .arch-main,.arch-aside,.arch-detail,.arch-demo{padding:10px}
+ .arch-main,.arch-detail{background:#fcfcff}
+ .arch-node,.arch-side-list .arch-node,.arch-detail .arch-node{padding:7px 5px;border-radius:6px;font-size:10px}
+ .arch-head,.arch-module,.arch-detail .arch-node b{font-size:11px;gap:4px;margin-bottom:6px}
+ .arch-node small,.arch-detail .arch-node small,.arch-demo .arch-label,.arch-demo code{font-size:9.5px;line-height:1.3}
+ .arch-detail .arch-node b{margin-bottom:0}
+ .arch-path{padding:6px 4px;--drop:12px;border-radius:8px;box-shadow:none}
+ .arch-path .arch-node{padding:6px 2px}
+ .arch .ic{width:14px;height:14px}
+ .arch-services .arch-side-list{gap:6px}
+ .arch-caption{margin-bottom:7px}
+ .arch-caption h3{font-size:17px}
+ .arch-caption p,.arch-demo p,.arch-demo blockquote,.arch-demo summary{font-size:10.5px;margin-top:5px;line-height:1.42}
+ .arch-demo blockquote,.arch-demo .arch-fact{padding:7px 9px;margin-top:7px}
+ .arch-demo h4:not(:first-child),.arch-demo details,.arch-demo summary{margin-top:8px;font-size:11px}
+ .arch-demo summary{padding:0}
+ .arch-demo .arch-fact strong{font-size:12px}
+ .arch-deep{gap:10px;grid-template-columns:1.9fr 1fr}
+ :is(#arch-fields,#arch-risks){--fork:26px}
+ :is(#arch-fields,#arch-risks) .arch-detail .arch-node{padding:10px 8px}
+ :is(#arch-fields,#arch-risks) .arch-detail small{font-size:11px;line-height:1.38}
+ :is(#arch-fields,#arch-risks) .arch-demo :is(p,blockquote){font-size:11.5px;line-height:1.48}
+ #arch-chat .arch-deep{grid-template-columns:1.45fr 1fr}
+ #arch-chat .arch-detail{--drop:15px}
+ #arch-chat .arch-demo :is(p,blockquote){font-size:10px;line-height:1.35}
+}
+
 </style>
 </head>
 <body>
@@ -440,6 +691,12 @@ footer a{font-size:13px}
 <symbol id="i-printer" viewBox="0 0 24 24"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></symbol>
 <symbol id="i-shield-check" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></symbol>
 <symbol id="i-table-2" viewBox="0 0 24 24"><path d="M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v18m0 0h10a2 2 0 0 0 2-2V9M9 21H5a2 2 0 0 1-2-2V9m0 0h18"/></symbol>
+<symbol id="i-flow" viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="6" rx="1.5"/><path d="M12 8v4M5 16v-4h14v4"/><rect x="2" y="16" width="6" height="6" rx="1.5"/><rect x="16" y="16" width="6" height="6" rx="1.5"/></symbol>
+<symbol id="i-flask" viewBox="0 0 24 24"><path d="M9 3h6m-5 0v7l-6.5 9.2A1.8 1.8 0 0 0 5 22h14a1.8 1.8 0 0 0 1.5-2.8L14 10V3M7 15h10"/></symbol>
+<symbol id="i-database" viewBox="0 0 24 24"><ellipse cx="12" cy="5.5" rx="8" ry="3.5"/><path d="M4 5.5v13c0 4.7 16 4.7 16 0v-13M4 12c0 4.7 16 4.7 16 0"/></symbol>
+<symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M3 15v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-4"/></symbol>
+<symbol id="i-monitor" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8m-4-4v4"/></symbol>
+<symbol id="i-scan" viewBox="0 0 24 24"><path d="M3 8V5a2 2 0 0 1 2-2h3m8 0h3a2 2 0 0 1 2 2v3M3 16v3a2 2 0 0 0 2 2h3m8 0h3a2 2 0 0 0 2-2v-3M7 9h10M7 12h10M7 15h6"/></symbol>
 </defs></svg>
 <header><div class="wrap head">
 <a href="#overview" class="brand" aria-label="Пункт, обзор"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36" fill="none">
@@ -476,7 +733,7 @@ footer a{font-size:13px}
  </svg>
  </div>
 </div>
-<nav aria-label="Разделы отчёта"><div class="wrap tabs"><a href="#overview"><svg class="ic" aria-hidden="true"><use href="#i-layout-grid"/></svg><span>Обзор</span></a><a href="#fields"><svg class="ic" aria-hidden="true"><use href="#i-clipboard-list"/></svg><span>Карточка</span></a><a href="#risks"><svg class="ic" aria-hidden="true"><use href="#i-shield-check"/></svg><span>Риски</span></a><a href="#chat"><svg class="ic" aria-hidden="true"><use href="#i-messages-square"/></svg><span>Чат</span></a><a href="#method"><svg class="ic" aria-hidden="true"><use href="#i-book-open"/></svg><span>Методика</span></a></div></nav>
+<nav aria-label="Разделы отчёта"><div class="wrap tabs"><a href="#overview"><svg class="ic" aria-hidden="true"><use href="#i-layout-grid"/></svg><span>Обзор</span></a><a href="#fields"><svg class="ic" aria-hidden="true"><use href="#i-clipboard-list"/></svg><span>Карточка</span></a><a href="#risks"><svg class="ic" aria-hidden="true"><use href="#i-shield-check"/></svg><span>Риски</span></a><a href="#chat"><svg class="ic" aria-hidden="true"><use href="#i-messages-square"/></svg><span>Чат</span></a><a href="#architecture"><svg class="ic" aria-hidden="true"><use href="#i-flow"/></svg><span>Архитектура</span></a><a href="#method"><svg class="ic" aria-hidden="true"><use href="#i-book-open"/></svg><span>Методика</span></a></div></nav>
 <main class="wrap" id="main">
 <section class="view active" id="overview" aria-label="Обзор">
  <div class="cardgrid"><a href="#fields" class="card hero-card fields">
@@ -604,42 +861,421 @@ footer a{font-size:13px}
  </div>
 </section>
 <section class="view chat" id="chat" aria-labelledby="ch">
- <div class="intro"><div class="tile"><svg class="ic" aria-hidden="true"><use href="#i-messages-square"/></svg></div><div><h2 id="ch">Чат по договору</h2><p>Находит ли чат нужные пункты, отвечает ли на весь вопрос и подтверждает ли выводы цитатами?</p></div><div class="headline-score"><b>75,0%</b><span>Корректность ответов</span></div></div>
+ <div class="intro"><div class="tile"><svg class="ic" aria-hidden="true"><use href="#i-messages-square"/></svg></div><div><h2 id="ch">Чат по договору</h2><p>28 декабря 2026 года · Dense Top-10 · 20 договоров · 240 вопросов</p></div><div class="headline-score"><b>83,8%</b><span>Корректность ответов</span></div></div>
  <div class="card panel">
   <h3>От поиска к ответу</h3>
+  <p class="muted">Модель-оценщик (Judge) засчитала <b>201 ответ из 240</b>. Это на 21 больше, чем при гибридном поиске 23 декабря на тех же вопросах. В новом прогоне <b>175 ответов (72,9%)</b> прошли обе проверки — на корректность и на подтверждение каждой части цитатами.</p>
   <div class="statline">
-   <div><small>Первый поиск · Recall@6</small><b>77,5%</b><span>320 из 413 фактов</span></div>
-   <div><small>В контексте модели</small><b>94,4%</b><span>390 из 413 фактов</span></div>
-   <div><small>В тексте ответа</small><b>84,8%</b><span>369 из 435 фактов</span></div>
+   <div><small>Первый поиск · Recall@10</small><b>93,2%</b><span>385 из 413 фактов</span></div>
+   <div><small>В контексте модели</small><b>98,3%</b><span>406 из 413 фактов</span></div>
+   <div><small>В тексте ответа</small><b>90,1%</b><span>392 из 435 фактов</span></div>
   </div>
-  <p>Повторный поиск и работа с контекстом добавили 70 фактов к первым шести результатам. Для полноты ответа учитываются ещё 22 факта без размеченных источников. Из 66 незачтённых фактов <b>38 уже были в контексте</b>.</p>
+  <p class="muted">После уточнений и дополнительных поисков в контекст попали источники ещё для <b>21 факта</b>. При оценке ответа учитывали также 22 факта без размеченных источников. Для <b>27 из 43</b> незачтённых фактов у модели уже были нужные фрагменты договора.</p>
  </div>
  <div class="twocol">
-  <div class="card panel"><h3>Верные ответы по наличию данных</h3><div class="bars"><div class="barrow"><span>Есть все сведения</span><div class="meter" aria-hidden="true"><i style="width:80.882%"></i></div><span class="frac">165 / 204</span><strong>80,9%</strong></div><div class="barrow"><span>Есть часть сведений</span><div class="meter" aria-hidden="true"><i style="width:53.846%"></i></div><span class="frac">7 / 13</span><strong>53,8%</strong></div><div class="barrow"><span>Сведений нет</span><div class="meter" aria-hidden="true"><i style="width:34.783%"></i></div><span class="frac">8 / 23</span><strong>34,8%</strong></div></div>
-   <p class="muted">Если данных недостаточно, нужно указать, каких именно сведений нет. В семи из восьми пустых ответов вопрос касался отсутствующих данных.</p></div>
-  <div class="card panel"><h3>Верные ответы по ветке чата</h3><div class="bars"><div class="barrow"><span>Простая ветка</span><div class="meter" aria-hidden="true"><i style="width:86.916%"></i></div><span class="frac">93 / 107</span><strong>86,9%</strong></div><div class="barrow"><span>Сложная ветка</span><div class="meter" aria-hidden="true"><i style="width:65.414%"></i></div><span class="frac">87 / 133</span><strong>65,4%</strong></div></div>
-   <p class="muted">Простая ветка (single) отвечает сразу. Сложная (multi) разбирает вопрос на части или уточняет первый ответ. Все восемь пустых ответов пришлись на multi.</p></div>
+  <div class="card panel"><h3>Верные ответы по наличию данных</h3>
+   <div class="bars">
+    <div class="barrow"><span>Есть все сведения</span><div class="meter" aria-hidden="true"><i style="width:90.686%"></i></div><span class="frac">185 / 204</span><strong>90,7%</strong></div>
+    <div class="barrow"><span>Есть часть сведений</span><div class="meter" aria-hidden="true"><i style="width:53.846%"></i></div><span class="frac">7 / 13</span><strong>53,8%</strong></div>
+    <div class="barrow"><span>Сведений нет</span><div class="meter" aria-hidden="true"><i style="width:39.130%"></i></div><span class="frac">9 / 23</span><strong>39,1%</strong></div>
+   </div>
+   <p class="muted">Все пять пустых ответов пришлись на вопросы без данных в договоре. Чтобы получить зачёт в таких случаях, чат должен указать, каких именно сведений не хватает.</p>
+  </div>
+  <div class="card panel"><h3>Верные ответы по ветке чата</h3>
+   <div class="bars">
+    <div class="barrow"><span>Простая ветка</span><div class="meter" aria-hidden="true"><i style="width:90.833%"></i></div><span class="frac">109 / 120</span><strong>90,8%</strong></div>
+    <div class="barrow"><span>Сложная ветка</span><div class="meter" aria-hidden="true"><i style="width:76.667%"></i></div><span class="frac">92 / 120</span><strong>76,7%</strong></div>
+   </div>
+   <p class="muted">Учитывали итоговый маршрут. Простая ветка (single) отвечает по найденным фрагментам. Сложная (multi) разбирает составные вопросы или уточняет неполный ответ. Все пять пустых ответов прошли по сложной ветке.</p>
+  </div>
  </div>
  <div class="card panel">
-  <h3>Что скрывается за незачтённым ответом</h3>
+  <h3>Где ошиблись чат и оценщик</h3>
   <div class="examples">
-   <div><span class="pill">D09 · Вопрос 2</span><h4>Ошибка в количестве</h4>
-    <p>В спецификации указаны 5 788 литров молока по 83,16 ₽ за литр. Чат назвал правильную цену, но за общий объём принял один литр. В контексте была вся строка таблицы.</p></div>
-   <div><span class="pill">D20 · Вопрос 7</span><h4>Неполное сравнение</h4>
-    <p>Чат верно назвал срок приёмки при внешней экспертизе — до пяти рабочих дней. В эталоне требовался ещё обычный срок до трёх рабочих дней. Один факт из двух засчитан, ответ целиком — нет.</p></div>
+   <div><span class="pill">D09 · Вопрос 2</span><h4>Оценщик пропустил ошибку в количестве</h4>
+    <p>В спецификации указаны 5 788 литров молока по 83,16 ₽ за литр. Чат верно назвал цену, но указал общий объём 1 литр. Judge засчитал оба факта, поэтому ошибка не снизила итоговую оценку.</p></div>
+   <div><span class="pill">D20 · Вопрос 7</span><h4>Чат указал только один срок</h4>
+    <p>По пункту 2.4 обычная приёмка занимает до трёх рабочих дней, с внешней экспертизой — до пяти. Чат привёл только второй срок. Judge засчитал один факт из двух, поэтому ответ целиком не получил зачёт.</p></div>
   </div>
  </div>
  <div class="card panel definitions">
   <h3>Как проверяли 240 ответов</h3>
-  <p class="muted">На каждый договор пришлось 12 вопросов. Поиск и оценка завершены для всех 240 вопросов. Чат сформировал 232 непустых ответа. Ещё в 8 случаях остались только служебные сообщения. Сбоев чата и Judge не зарегистрировано.</p>
-  <div class="definition"><div><b>Recall@6</b><p>Доля фактов с источниками, для которых первые шесть фрагментов вместе покрыли все нужные отрывки хотя бы одного допустимого набора.</p></div><div class="calc">320 / 413 = <b>77,5%</b></div></div>
-<div class="definition"><div><b>Все факты в первых шести фрагментах</b><p>Доля вопросов, для которых первый поиск нашёл сразу все факты с размеченными источниками. Такие факты есть в 223 вопросах из 240.</p></div><div class="calc">157 / 223 = <b>70,4%</b></div></div>
-<div class="definition"><div><b>Покрытие контекста</b><p>Доля фактов, для каждого из которых модель за один из вызовов получила нужные отрывки вместе. Учитываются уточнения, поиск по номеру пункта и повторный поиск.</p></div><div class="calc">390 / 413 = <b>94,4%</b></div></div>
-<div class="definition"><div><b>Полнота фактов</b><p>Доля обязательных фактов, которые вошли в ответ по смыслу. Все части составного факта должны быть верны. Включены 22 факта без размеченных источников.</p></div><div class="calc">369 / 435 = <b>84,8%</b></div></div>
-<div class="definition"><div><b>Корректность ответа</b><p>В ответе есть все обязательные факты и нет противоречий. Если данных не хватает, чат должен прямо назвать пробел. Пустой ответ даёт ноль.</p></div><div class="calc">180 / 240 = <b>75,0%</b></div></div>
-<div class="definition"><div><b>Подтверждённость частей</b><p>Доля частей ответа, которые целиком подтверждаются собственными цитатами. Пустые ответы не добавляют частей. Заявление без цитаты здесь получает ноль.</p></div><div class="calc">295 / 331 = <b>89,1%</b></div></div>
-<div class="definition"><div><b>Подтверждённость утверждений</b><p>Из знаменателя исключены шесть корректных сообщений о нехватке данных без цитаты. Остальные части оцениваются по тем же правилам.</p></div><div class="calc">295 / 325 = <b>90,8%</b></div></div>
-<div class="definition"><div><b>Верно и подтверждено</b><p>Ответ корректен и каждая часть подтверждена своими цитатами. Из 180 верных ответов 25 не прошли это дополнительное условие.</p></div><div class="calc">155 / 240 = <b>64,6%</b></div></div>
+  <p class="muted">На каждый договор пришлось 12 вопросов. Поиск, чат и Judge отработали на всех 240 вопросах без сбоев. Получено 235 непустых ответов и 5 пустых. Повторов вопроса вместо ответа не было. Для поиска использовали BGE-M3, для ответов и оценки — Gemma 4 E4B.</p>
+  <div class="definition"><div><b>Recall@10</b><p>Доля фактов с источниками, для которых первые десять фрагментов по исходному вопросу содержат хотя бы один полный набор эталонных цитат.</p></div><div class="calc">385 / 413 = <b>93,2%</b></div></div>
+  <div class="definition"><div><b>Все факты в топ-10</b><p>Доля вопросов, для которых первые десять фрагментов покрыли все факты с размеченными источниками. Такие факты есть в 223 вопросах из 240.</p></div><div class="calc">202 / 223 = <b>90,6%</b></div></div>
+  <div class="definition"><div><b>Recall@6</b><p>Та же проверка фактов по первым шести фрагментам выдачи Dense. Этот срез позволяет сравнить методы при одинаковой глубине поиска.</p></div><div class="calc">365 / 413 = <b>88,4%</b></div></div>
+  <div class="definition"><div><b>Все факты в топ-6</b><p>Доля вопросов, для которых уже первые шесть фрагментов покрыли все факты с размеченными источниками.</p></div><div class="calc">190 / 223 = <b>85,2%</b></div></div>
+  <div class="definition"><div><b>Покрытие контекста</b><p>Доля фактов с источниками, для которых модель хотя бы раз получила все нужные отрывки вместе. Учитываются уточнения, поиск по номеру пункта и повторный поиск.</p></div><div class="calc">406 / 413 = <b>98,3%</b></div></div>
+  <div class="definition"><div><b>Полнота фактов</b><p>Доля обязательных фактов, которые вошли в ответ по смыслу. Для зачёта составного факта нужны все его части. Включены 22 факта без размеченных источников.</p></div><div class="calc">392 / 435 = <b>90,1%</b></div></div>
+  <div class="definition"><div><b>Корректность ответа</b><p>Judge засчитывает ответ, если в нём есть все обязательные факты и нет противоречий. При нехватке данных чат должен назвать пробел. Пустой ответ даёт ноль.</p></div><div class="calc">201 / 240 = <b>83,8%</b></div></div>
+  <div class="definition"><div><b>Подтверждённость частей</b><p>Доля частей ответа, которые целиком подтверждаются собственными цитатами. Часть без цитаты получает ноль. Пустые ответы не добавляют частей.</p></div><div class="calc">299 / 338 = <b>88,5%</b></div></div>
+  <div class="definition"><div><b>Подтверждённость утверждений</b><p>Из расчёта исключили шесть корректных сообщений о нехватке данных без цитаты. Остальные части проверили по тем же правилам.</p></div><div class="calc">299 / 332 = <b>90,1%</b></div></div>
+  <div class="definition"><div><b>Верно и подтверждено</b><p>Ответ засчитан по смыслу, и каждая часть подтверждена своими цитатами. Ещё 26 ответов прошли проверку по смыслу, но не по всем цитатам.</p></div><div class="calc">175 / 240 = <b>72,9%</b></div></div>
+ </div>
+ <div class="card panel experiment search-results">
+  <div class="panel-top">
+   <div><h3 id="retrieval-comparison">Сравнение методов поиска</h3>
+    <p>28 декабря · 240 вопросов без генерации ответов. Для 223 вопросов размечены источники 413 фактов.</p>
+   </div>
+   <span class="pill">20 договоров</span>
+  </div>
+  <div class="wide">
+   <table class="reflow" aria-labelledby="retrieval-comparison" aria-describedby="retrieval-comparison-note">
+    <thead><tr><th scope="col">Метод поиска</th><th scope="col">Recall@1</th><th scope="col">Recall@3</th><th scope="col">Recall@6</th><th scope="col">Recall@10</th><th scope="col">Все факты<br>в топ-6</th><th scope="col">MRR@10</th><th scope="col">nDCG@6</th><th scope="col">p50, мс</th><th scope="col">p95, мс</th></tr></thead>
+    <tbody>
+     <tr>
+      <th scope="row">BM25</th>
+      <td data-caption="Recall@1">30,51%</td>
+      <td data-caption="Recall@3">46,00%</td>
+      <td data-caption="Recall@6">59,81%</td>
+      <td data-caption="Recall@10">68,04%</td>
+      <td data-caption="Все факты в топ-6">52,47%</td>
+      <td data-caption="MRR@10">53,87%</td>
+      <td data-caption="nDCG@6">50,82%</td>
+      <td data-caption="p50, мс"><strong>0,19</strong></td>
+      <td data-caption="p95, мс"><strong>0,30</strong></td>
+     </tr>
+     <tr>
+      <th scope="row">Dense</th>
+      <td data-caption="Recall@1">55,69%</td>
+      <td data-caption="Recall@3">82,81%</td>
+      <td data-caption="Recall@6">88,38%</td>
+      <td data-caption="Recall@10">93,22%</td>
+      <td data-caption="Все факты в топ-6">85,20%</td>
+      <td data-caption="MRR@10">84,20%</td>
+      <td data-caption="nDCG@6">81,82%</td>
+      <td data-caption="p50, мс">24,82</td>
+      <td data-caption="p95, мс">32,53</td>
+     </tr>
+     <tr>
+      <th scope="row">Гибрид · 50/50</th>
+      <td data-caption="Recall@1">45,28%</td>
+      <td data-caption="Recall@3">67,31%</td>
+      <td data-caption="Recall@6">77,48%</td>
+      <td data-caption="Recall@10">91,04%</td>
+      <td data-caption="Все факты в топ-6">70,40%</td>
+      <td data-caption="MRR@10">73,96%</td>
+      <td data-caption="nDCG@6">69,51%</td>
+      <td data-caption="p50, мс">25,18</td>
+      <td data-caption="p95, мс">32,85</td>
+     </tr>
+     <tr>
+      <th scope="row">Гибрид · 80/20</th>
+      <td data-caption="Recall@1">49,39%</td>
+      <td data-caption="Recall@3">69,49%</td>
+      <td data-caption="Recall@6">84,02%</td>
+      <td data-caption="Recall@10">92,49%</td>
+      <td data-caption="Все факты в топ-6">78,03%</td>
+      <td data-caption="MRR@10">77,80%</td>
+      <td data-caption="nDCG@6">74,77%</td>
+      <td data-caption="p50, мс">25,17</td>
+      <td data-caption="p95, мс">32,84</td>
+     </tr>
+     <tr>
+      <th scope="row">Гибрид · 90/10</th>
+      <td data-caption="Recall@1">49,88%</td>
+      <td data-caption="Recall@3">73,12%</td>
+      <td data-caption="Recall@6">88,86%</td>
+      <td data-caption="Recall@10">93,70%</td>
+      <td data-caption="Все факты в топ-6">84,75%</td>
+      <td data-caption="MRR@10">79,67%</td>
+      <td data-caption="nDCG@6">78,28%</td>
+      <td data-caption="p50, мс">25,17</td>
+      <td data-caption="p95, мс">32,84</td>
+     </tr>
+     <tr>
+      <th scope="row">Dense + реранкер</th>
+      <td data-caption="Recall@1"><strong>56,90%</strong></td>
+      <td data-caption="Recall@3"><strong>85,47%</strong></td>
+      <td data-caption="Recall@6"><strong>92,01%</strong></td>
+      <td data-caption="Recall@10"><strong>94,67%</strong></td>
+      <td data-caption="Все факты в топ-6"><strong>88,79%</strong></td>
+      <td data-caption="MRR@10"><strong>86,76%</strong></td>
+      <td data-caption="nDCG@6"><strong>85,07%</strong></td>
+      <td data-caption="p50, мс">824,24</td>
+      <td data-caption="p95, мс">1133,88</td>
+     </tr>
+     <tr>
+      <th scope="row">Гибрид + реранкер</th>
+      <td data-caption="Recall@1">56,66%</td>
+      <td data-caption="Recall@3">85,23%</td>
+      <td data-caption="Recall@6"><strong>92,01%</strong></td>
+      <td data-caption="Recall@10">93,70%</td>
+      <td data-caption="Все факты в топ-6">88,34%</td>
+      <td data-caption="MRR@10">86,56%</td>
+      <td data-caption="nDCG@6">84,85%</td>
+      <td data-caption="p50, мс">803,58</td>
+      <td data-caption="p95, мс">1113,55</td>
+     </tr>
+    </tbody>
+   </table>
+  </div>
+  <p class="muted" id="retrieval-comparison-note">Dense ищет по смыслу с помощью BGE-M3, BM25 — по словам. В гибриде RRF объединяет две выдачи. Первое число задаёт вес Dense, второе — BM25. Модель bge-reranker-v2-m3 заново ранжирует первые 18 фрагментов. Для гибрида с реранкером веса равны.</p>
+  <p class="muted">MRR@10 учитывает позицию первого подходящего фрагмента, nDCG@6 — порядок релевантных фрагментов в первой шестёрке. Время поиска без индексации измеряли на всех 240 вопросах. p50 — медиана, p95 — время, за которое завершились 95% запросов.</p>
+ </div>
+ <div class="card panel experiment">
+  <div class="panel-top">
+   <div><h3 id="answer-comparison">Качество ответов при разных способах поиска</h3>
+    <p>D01–D08 · Каждый вариант чата отвечал на одни и те же 96 вопросов. В ответах проверяли 198 фактов.</p>
+   </div>
+   <span class="pill">8 договоров</span>
+  </div>
+  <div class="wide">
+   <table class="reflow" aria-labelledby="answer-comparison" aria-describedby="answer-comparison-note">
+    <thead><tr><th scope="col">Метод поиска</th><th scope="col">Покрытие<br>контекста</th><th scope="col">Полнота<br>фактов</th><th scope="col">Корректность<br>ответа</th><th scope="col">Подтверждённость<br>частей</th><th scope="col">Верно и<br>подтверждено</th></tr></thead>
+    <tbody>
+     <tr>
+      <th scope="row">Гибрид · топ-6</th>
+      <td data-caption="Покрытие контекста">95,3%<small>181 / 190</small></td>
+      <td data-caption="Полнота фактов">87,4%<small>173 / 198</small></td>
+      <td data-caption="Корректность ответа">78,1%<small>75 / 96</small></td>
+      <td data-caption="Подтверждённость частей">92,7%<small>127 / 137</small></td>
+      <td data-caption="Верно и подтверждено">69,8%<small>67 / 96</small></td>
+     </tr>
+     <tr>
+      <th scope="row">Dense · топ-6</th>
+      <td data-caption="Покрытие контекста">95,3%<small>181 / 190</small></td>
+      <td data-caption="Полнота фактов">91,9%<small>182 / 198</small></td>
+      <td data-caption="Корректность ответа">85,4%<small>82 / 96</small></td>
+      <td data-caption="Подтверждённость частей">91,9%<small>125 / 136</small></td>
+      <td data-caption="Верно и подтверждено">76,0%<small>73 / 96</small></td>
+     </tr>
+     <tr>
+      <th scope="row">Dense · топ-10</th>
+      <td data-caption="Покрытие контекста"><strong>98,4%</strong><small>187 / 190</small></td>
+      <td data-caption="Полнота фактов"><strong>93,9%</strong><small>186 / 198</small></td>
+      <td data-caption="Корректность ответа"><strong>88,5%</strong><small>85 / 96</small></td>
+      <td data-caption="Подтверждённость частей">90,4%<small>132 / 146</small></td>
+      <td data-caption="Верно и подтверждено"><strong>77,1%</strong><small>74 / 96</small></td>
+     </tr>
+     <tr>
+      <th scope="row">Dense + реранкер · топ-6</th>
+      <td data-caption="Покрытие контекста">95,8%<small>182 / 190</small></td>
+      <td data-caption="Полнота фактов">90,4%<small>179 / 198</small></td>
+      <td data-caption="Корректность ответа">81,2%<small>78 / 96</small></td>
+      <td data-caption="Подтверждённость частей"><strong>92,8%</strong><small>129 / 139</small></td>
+      <td data-caption="Верно и подтверждено">74,0%<small>71 / 96</small></td>
+     </tr>
+    </tbody>
+   </table>
+  </div>
+  <p class="muted" id="answer-comparison-note">Гибрид с равными весами проверили 23 декабря, три варианта Dense — 28 декабря. Во всех прогонах ответы генерировала и проверяла Gemma 4 E4B. Топ-6 и топ-10 ограничивают выдачу за один поиск. Для сложных вопросов чат мог выполнить несколько поисков.</p>
+ </div>
+</section>
+<section class="view arch" id="architecture" aria-labelledby="arch-title">
+ <div class="intro">
+  <div class="tile"><svg class="ic" aria-hidden="true"><use href="#i-flow"/></svg></div>
+  <div><h2 id="arch-title">Архитектура приложения</h2><p>28 декабря 2026 года · <span>Поиск Dense Top-10</span></p></div>
+  <div class="switch" role="group" aria-label="Выбор схемы" hidden>
+   <button type="button" data-flow="map" aria-controls="arch-map" aria-pressed="true">Общая схема</button>
+   <button type="button" data-flow="fields" aria-controls="arch-fields" aria-pressed="false">Карточка</button>
+   <button type="button" data-flow="risks" aria-controls="arch-risks" aria-pressed="false">Риски</button>
+   <button type="button" data-flow="chat" aria-controls="arch-chat" aria-pressed="false">Чат</button>
+  </div>
+ </div>
+ <div class="arch-key" aria-label="Обозначения на схеме">
+  <span class="arch-user">Интерфейс</span><span class="arch-code">Код</span><span class="arch-model">Языковая модель</span><span class="arch-store">Данные и поиск</span><span class="arch-eval">Разметка и метрики</span>
+  <small>Оценка в eval проходит отдельно от работы приложения</small>
+ </div>
+ <div class="arch-pane arch-map is-shown" id="arch-map">
+  <div class="card arch-main">
+   <h3 class="arch-head"><svg class="ic" aria-hidden="true"><use href="#i-flow"/></svg>Обработка договора<small class="arch-hint" hidden>Выберите ветку, чтобы увидеть шаги</small></h3>
+   <div class="arch-line">
+    <div class="arch-node arch-user"><svg class="ic" aria-hidden="true"><use href="#i-upload"/></svg><b>Загрузка договора</b><small>DOC, DOCX или PDF<br>44-ФЗ или 223-ФЗ</small></div>
+    <div class="arch-node arch-code"><svg class="ic" aria-hidden="true"><use href="#i-scan"/></svg><b>Разбор файла</b><small>Текст, таблицы и нумерация пунктов</small></div>
+    <div class="arch-node arch-store"><svg class="ic" aria-hidden="true"><use href="#i-database"/></svg><b>Структура договора</b><small>Разделы, ID пунктов и позиции в тексте</small></div>
+   </div>
+   <div class="arch-split arch-from-end" aria-hidden="true"><i></i><i></i><i></i></div>
+   <div class="arch-row">
+      <div class="arch-path fields">
+       <button type="button" data-flow="fields" aria-controls="arch-fields" class="arch-module" aria-label="Открыть схему «Карточка»"><svg class="ic" aria-hidden="true"><use href="#i-clipboard-list"/></svg>Карточка<svg class="ic" aria-hidden="true"><use href="#i-arrow-up-right"/></svg></button>
+       <div class="arch-node arch-model"><b>Выбор разделов</b><small>Семь групп полей</small></div>
+       <span class="arch-down" aria-hidden="true"></span>
+       <div class="arch-node arch-model"><b>Извлечение</b><small>Правила и модель</small></div>
+       <span class="arch-down" aria-hidden="true"></span>
+       <div class="arch-node arch-code"><b>Сверка цитат</b><small>Значения и пометки для проверки</small></div>
+      </div>
+      <div class="arch-path risks">
+       <button type="button" data-flow="risks" aria-controls="arch-risks" class="arch-module" aria-label="Открыть схему «Риски»"><svg class="ic" aria-hidden="true"><use href="#i-shield-check"/></svg>Риски<svg class="ic" aria-hidden="true"><use href="#i-arrow-up-right"/></svg></button>
+       <div class="arch-node arch-code"><b>Три проверки</b><small>С учётом режима закупки</small></div>
+       <span class="arch-down" aria-hidden="true"></span>
+       <div class="arch-node arch-model"><b>Агент LangGraph</b><small>Сверка условий с нормами права</small></div>
+       <span class="arch-down" aria-hidden="true"></span>
+       <div class="arch-node arch-code"><b>Проверка ссылок</b><small>Статус и пояснение по каждому риску</small></div>
+      </div>
+      <div class="arch-path chat">
+       <button type="button" data-flow="chat" aria-controls="arch-chat" class="arch-module" aria-label="Открыть схему «Чат»"><svg class="ic" aria-hidden="true"><use href="#i-messages-square"/></svg>Чат<svg class="ic" aria-hidden="true"><use href="#i-arrow-up-right"/></svg></button>
+       <div class="arch-node arch-model"><b>План ответа</b><small>Вопрос, история и нужные факты</small></div>
+       <span class="arch-down" aria-hidden="true"></span>
+       <div class="arch-node arch-store"><b>Dense Top-10</b><small>До 10 фрагментов на запрос</small></div>
+       <span class="arch-down" aria-hidden="true"></span>
+       <div class="arch-node arch-model"><b>Ответ и проверка</b><small>Цитаты и поиск недостающих фактов</small></div>
+      </div>
+   </div>
+   <div class="arch-split arch-join" aria-hidden="true"><i></i><i></i><i></i></div>
+   <div class="arch-node arch-user arch-out"><svg class="ic" aria-hidden="true"><use href="#i-monitor"/></svg><div><b>Интерфейс на Vue 3</b><small>Нажатие на цитату открывает нужное место в тексте договора.</small></div></div>
+  </div>
+  <div class="card arch-aside">
+   <h3 class="arch-head"><svg class="ic" aria-hidden="true"><use href="#i-flask"/></svg>Оценка качества</h3>
+   <div class="arch-side-list">
+    <div class="arch-node arch-store"><b>20 договоров</b><small>По 10 для 44-ФЗ и 223-ФЗ</small></div>
+    <span class="arch-down" aria-hidden="true"></span>
+    <div class="arch-node arch-eval"><b>Эталонная разметка</b><small>Пункты, поля, риски и вопросы с ответами</small></div>
+    <span class="arch-down" aria-hidden="true"></span>
+    <div class="arch-node arch-code"><b>Прогоны в eval</b><small>Карточки, 60 проверок рисков и 240 вопросов</small></div>
+    <span class="arch-down" aria-hidden="true"></span>
+    <div class="arch-node arch-model"><b>Сверка с эталоном</b><small>Код считает совпадения. Judge оценивает смысл полей и ответов.</small></div>
+    <span class="arch-down" aria-hidden="true"></span>
+    <div class="arch-node arch-eval"><b>Отчёт по метрикам</b><small>Полнота полей, F1 рисков, поиск и качество ответов</small></div>
+   </div>
+  </div>
+  <div class="card arch-aside arch-services">
+   <h3 class="arch-head"><svg class="ic" aria-hidden="true"><use href="#i-cpu"/></svg>Общие компоненты</h3>
+   <div class="arch-side-list">
+    <div class="arch-node arch-code"><b>FastAPI и Pydantic</b><small>Приём файла и запросов, проверка структуры данных</small></div>
+    <div class="arch-node arch-model"><b>Gemma 4 E4B</b><small>Извлечение фактов, работа агентов и проверка ответов</small></div>
+    <div class="arch-node arch-store"><b>BGE-M3</b><small>Векторы фрагментов договора и вопросов для чата</small></div>
+    <div class="arch-node arch-store"><b>SQLite</b><small>Индекс для чата и отдельная база правовых норм для рисков</small></div>
+    <div class="arch-node arch-store"><b>Файлы TXT и JSON</b><small>Текст, режим закупки, границы таблиц и сохранённая карточка</small></div>
+   </div>
+  </div>
+  <details class="card arch-input">
+   <summary><svg class="ic" aria-hidden="true"><use href="#i-files"/></svg>Как файл превращается в пункты договора<svg class="ic" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary>
+   <p>Пользователь выбирает режим закупки и отправляет файл через <b>POST /analyze</b>. DOC сначала преобразуется в DOCX. Документы Word читает docx2python, текстовые PDF — pdfplumber. Для страниц без текста интерфейс показывает предупреждение. Распознавание сканов не предусмотрено.</p>
+   <p>Сервер выделяет разделы, пункты и приложения, сохраняет текст и метаданные. По ID и позициям в тексте можно отличить одноимённые пункты в разных приложениях. Затем сервер строит индекс для чата и проверяет, есть ли готовая карточка для этой редакции. Карточку и риски можно получить независимо от доступности индекса.</p>
+   <p>Готовый пример открывается через <b>POST /documents/demo</b>. Для просмотра текста, карточки и проверок рисков модель не нужна.</p>
+  </details>
+ </div>
+ <div class="arch-pane" id="arch-fields" aria-labelledby="arch-fields-title" role="group">
+  <div class="arch-caption">
+   <div><h3 id="arch-fields-title">Как заполняется карточка</h3><p>Семь групп условий · POST /documents/{document_id}/fields</p></div>
+   <a class="textlink" href="#fields">К метрикам <svg class="ic" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
+  </div>
+  <div class="arch-deep">
+   <div class="card arch-detail">
+    <div class="arch-node arch-store"><b>Оглавление и текст договора</b><small>У каждого пункта есть идентификатор, раздел и границы в исходном тексте.</small></div>
+    <span class="arch-down" aria-hidden="true"></span>
+    <div class="arch-node arch-model"><b>Выбор разделов по оглавлению</b><small>Модель подбирает разделы для каждой группы. Код дополняет их подходящими пунктами по тексту.</small></div>
+    <div class="arch-split arch-pair" aria-hidden="true"><i></i><i></i></div>
+    <div class="arch-row arch-pair">
+     <div class="arch-node arch-code"><b>Извлечение по правилам</b><small>Код читает знакомые формы спецификаций, графики поставки и типовые условия оплаты.</small></div>
+     <div class="arch-node arch-model"><b>Извлечение по схеме</b><small>Для остальных фрагментов модель возвращает значения, ID пунктов и цитаты в формате JSON.</small></div>
+    </div>
+    <div class="arch-split arch-pair arch-join" aria-hidden="true"><i></i><i></i></div>
+    <div class="arch-node arch-code"><b>Сверка с договором</b><small>Сервер ищет цитату в указанном пункте, определяет её границы и объединяет повторы.</small></div>
+    <div class="arch-split arch-pair" aria-hidden="true"><i></i><i></i></div>
+    <div class="arch-row arch-pair">
+     <div class="arch-node arch-store"><b>Подтверждённые записи</b><small>Цитата найдена. По ссылке можно перейти к выделенному фрагменту.</small></div>
+     <div class="arch-node arch-store"><b>Записи для сверки</b><small>Если источник пропущен или цитата не совпала, запись сохраняется с пояснением.</small></div>
+    </div>
+    <div class="arch-split arch-pair arch-join" aria-hidden="true"><i></i><i></i></div>
+    <div class="arch-node arch-user arch-out"><svg class="ic" aria-hidden="true"><use href="#i-clipboard-list"/></svg><div><b>Карточка договора</b><small>Интерфейс собирает краткое содержание из найденных значений и цитат без повторного вызова модели.</small></div></div>
+   </div>
+   <div class="card arch-demo">
+    <h4 class="arch-head"><svg class="ic" aria-hidden="true"><use href="#i-book-open"/></svg>Пример из договора</h4>
+    <p class="arch-label">Контракт № 727/25 · Цена</p>
+    <h4>Исходный пункт 2.2</h4>
+    <blockquote>«Цена Контракта составляет <mark>4 802 286,72 руб.</mark> […] в том числе <mark>НДС 10 %</mark> […]»</blockquote>
+    <h4>Что попадает в карточку</h4>
+    <p class="arch-fact"><strong>4 802 286,72 ₽</strong>Фиксированная цена · НДС 10 %<br>Источник · п. 2.2</p>
+    <p>Сумма и ставка НДС связаны с одной цитатой. По ней можно проверить оба значения в договоре.</p>
+    <details><summary>Какие группы извлекаются<svg class="ic" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary><p>Стороны, предмет, цена, сроки, ответственность, расторжение и подсудность.</p><p>Для сроков отдельно разбираются действие договора, исполнение, приёмка и оплата. Одновременно могут обрабатываться две группы.</p></details>
+    <details><summary>Как открывается готовая карточка<svg class="ic" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary><p>Сервер сохраняет карточку в JSON по хешу полного текста. При повторной загрузке той же редакции он возвращает сохранённые значения. Кнопка «Извлечь сведения» запускает новое извлечение.</p></details>
+   </div>
+  </div>
+ </div>
+ <div class="arch-pane" id="arch-risks" aria-labelledby="arch-risks-title" role="group">
+  <div class="arch-caption">
+   <div><h3 id="arch-risks-title">Как агент проверяет риски</h3><p>Отдельный запуск LangGraph для каждого риска · POST /documents/{document_id}/risks</p></div>
+   <a class="textlink" href="#risks">К метрикам <svg class="ic" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
+  </div>
+  <div class="arch-deep">
+   <div class="card arch-detail">
+    <div class="arch-node arch-store"><b>Текст, режим закупки и вид договора</b><small>Пользователь выбирает 44-ФЗ или 223-ФЗ. Вид договора агент берёт из карточки, если она есть, или уточняет по предмету.</small></div>
+    <div class="arch-split" aria-hidden="true"><i></i><i></i><i></i></div>
+    <div class="arch-row">
+     <div class="arch-node arch-code"><b>Односторонний отказ</b><small>Кто и на каких основаниях вправе выйти из договора?</small></div>
+     <div class="arch-node arch-code"><b>Автопролонгация</b><small>Начнётся ли новый срок без отдельного соглашения?</small></div>
+     <div class="arch-node arch-code"><b>Несимметричная неустойка</b><small>Как различаются санкции за сопоставимые нарушения?</small></div>
+    </div>
+    <div class="arch-split arch-join" aria-hidden="true"><i></i><i></i><i></i></div>
+    <div class="arch-node arch-model"><b>Сбор источников по каждому риску</b><small>Агент получает первичную подборку и при необходимости дополняет её через инструменты. На один риск отводится до шести раундов.</small></div>
+    <div class="arch-split arch-pair" aria-hidden="true"><i></i><i></i></div>
+    <div class="arch-row arch-pair">
+     <div class="arch-node arch-store"><b>Пункты договора</b><small>Поиск по тексту и чтение связанных пунктов, в том числе условий для второй стороны.</small></div>
+     <div class="arch-node arch-store"><b>Правовые нормы · SQLite</b><small>Отбор по риску, закону о закупках и виду договора. Агент читает текст и редакцию нормы.</small></div>
+    </div>
+    <div class="arch-split arch-pair arch-join" aria-hidden="true"><i></i><i></i></div>
+    <div class="arch-node arch-model"><b>Сравнение условий сторон</b><small>Модель формулирует вывод и выбирает подтверждения из прочитанных источников.</small></div>
+    <span class="arch-down" aria-hidden="true"></span>
+    <div class="arch-node arch-code"><b>Проверка ссылок</b><small>Сервер подставляет цитаты по ID. Для окончательного вывода нужны и пункт договора, и применимая норма.</small></div>
+    <span class="arch-down" aria-hidden="true"></span>
+    <div class="arch-node arch-user arch-out"><svg class="ic" aria-hidden="true"><use href="#i-shield-check"/></svg><div><b>Три результата с пояснениями</b><small>Для каждой проверки возможны три статуса — риск выявлен, риск не найден или данных недостаточно.</small></div></div>
+   </div>
+   <div class="card arch-demo">
+    <h4 class="arch-head"><svg class="ic" aria-hidden="true"><use href="#i-book-open"/></svg>Пример из договора</h4>
+    <p class="arch-label">Контракт № 727/25 · Автопролонгация</p>
+    <h4>Исходный пункт 12.1</h4>
+    <blockquote>«Контракт вступает в силу с момента подписания Сторонами и <mark>действует по 15.02.2027</mark>. Окончание срока действия контракта не освобождает стороны от исполнения обязательств по контракту и ответственности за его нарушения».</blockquote>
+    <h4>Что сопоставляет агент</h4>
+    <p>Пункт 12.1 и п. 3 ст. 425 ГК РФ. Агент проверяет, начинается ли новый период автоматически или сохраняются уже возникшие обязательства.</p>
+    <p class="arch-fact"><strong>Риск не найден</strong>В демопримере агент не нашёл условия об автоматическом продлении контракта на новый срок.</p>
+    <details><summary>Когда данных недостаточно<svg class="ic" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary><p>Если ссылка не входит в список прочитанных источников или для вывода не хватает пункта либо нормы, сервер сохраняет доступные материалы и указывает причину. Такой результат отделён от статуса «Риск не найден».</p></details>
+   </div>
+  </div>
+ </div>
+ <div class="arch-pane" id="arch-chat" aria-labelledby="arch-chat-title" role="group">
+  <div class="arch-caption">
+   <div><h3 id="arch-chat-title">Как чат отвечает по договору</h3><p>Adaptive RAG Classic v3 · LangGraph · POST /ask</p></div>
+   <a class="textlink" href="#chat">К метрикам <svg class="ic" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
+  </div>
+  <div class="arch-deep">
+   <div class="card arch-detail">
+    <div class="arch-node arch-user"><b>Вопрос и история диалога</b><small>До четырёх предыдущих пар вопросов и ответов. На приветствие или просьбу о помощи чат сразу отвечает без поиска.</small></div>
+    <span class="arch-down" aria-hidden="true"></span>
+    <div class="arch-node arch-model"><b>Выбор маршрута</b><small>Модель уточняет тему по истории и определяет, какие факты нужны. Для сложного вопроса она добавляет до трёх подвопросов. Сервер сверяет план с исходным вопросом.</small></div>
+    <div class="arch-split arch-pair" aria-hidden="true"><i></i><i></i></div>
+    <div class="arch-row arch-pair">
+     <div class="arch-node arch-store"><b>По смыслу · Dense Top-10</b><small>BGE-M3 кодирует запрос. По косинусному сходству поиск выбирает <em>до 10 фрагментов на каждый запрос</em> в открытом договоре.</small></div>
+     <div class="arch-node arch-store"><b>По номеру пункта</b><small>Если в запросе указан пункт или приложение, сервер открывает нужный текст напрямую по номеру или ID.</small></div>
+    </div>
+    <div class="arch-split arch-pair arch-join" aria-hidden="true"><i></i><i></i></div>
+    <div class="arch-node arch-code"><b>Сбор контекста</b><small>Код чередует результаты разных запросов, убирает повторы и сверяет границы отрывков. При необходимости добавляет строки таблиц или реквизиты.</small></div>
+    <div class="arch-split arch-pair" aria-hidden="true"><i></i><i></i></div>
+    <div class="arch-row arch-pair">
+     <div class="arch-node arch-code"><b>Простой вопрос</b><small>Чат готовит ответ по найденным фрагментам. Например, срок оплаты и начало отсчёта можно найти в одном условии.</small></div>
+     <div class="arch-node arch-model"><b>Сложный вопрос</b><small>Агент может продолжить поиск и открыть связанные пункты. У него до четырёх раундов и до трёх вызовов инструментов за раунд.</small></div>
+    </div>
+    <div class="arch-split arch-pair arch-join" aria-hidden="true"><i></i><i></i></div>
+    <div class="arch-node arch-model"><b>Черновик и проверка цитат</b><small>Черновик строится по пункту, строке таблицы или с помощью модели. Модель сверяет каждую часть с её цитатами и отмечает, какие факты вошли в ответ.</small></div>
+    <span class="arch-down" aria-hidden="true"></span>
+    <div class="arch-node arch-code"><b>Все факты подтверждены?</b><small>Сервер проверяет, есть ли в ответе все запрошенные факты и нет ли противоречий.</small></div>
+    <div class="arch-split arch-pair" aria-hidden="true"><i></i><i></i></div>
+    <div class="arch-row arch-pair">
+     <div class="arch-node arch-code"><b>Да · ответ готов</b><small>Каждая часть ответа связана с подтверждающими отрывками.</small></div>
+     <div class="arch-node arch-model arch-retry"><b>Нет · одно уточнение</b><small>Чат ищет недостающие факты и повторяет проверку. При необходимости подключается агент.</small></div>
+    </div>
+    <div class="arch-split arch-pair arch-join" aria-hidden="true"><i></i><i></i></div>
+    <div class="arch-node arch-user arch-out"><svg class="ic" aria-hidden="true"><use href="#i-messages-square"/></svg><div><b>Ответ с переходами к источникам</b><small>Чат показывает подтверждённые части. Если сведения найдены лишь частично, он сообщает, что осталось уточнить.</small></div></div>
+   </div>
+   <div class="card arch-demo">
+    <h4 class="arch-head"><svg class="ic" aria-hidden="true"><use href="#i-book-open"/></svg>Пример из договора</h4>
+    <p class="arch-label">Контракт № 727/25 · Составной вопрос</p>
+    <h4>Вопрос пользователя</h4>
+    <blockquote>«Сколько дней есть на оплату партии и какой день считается датой оплаты?»</blockquote>
+    <h4>Что нужно найти</h4>
+    <p>Для первой части нужны длительность срока и событие, с которого он отсчитывается. Для второй — правило определения даты платежа.</p>
+    <h4>Два фрагмента договора</h4>
+    <blockquote><b>П. 9.4</b> · «…в течение <mark>7 рабочих дней</mark> с даты подписания Заказчиком документа о приемке…»</blockquote>
+    <blockquote><b>П. 9.2</b> · «Датой оплаты считается <mark>дата списания</mark> денежных средств со счета Заказчика».</blockquote>
+    <h4>Пример полного ответа</h4>
+    <p class="arch-fact">Заказчик оплачивает партию в течение <b>7 рабочих дней</b> с даты подписания им документа о приёмке (п. 9.4). Датой оплаты считается день списания денег со счёта заказчика (п. 9.2).</p>
+    <p>Если в черновике есть только срок и проверка замечает пропуск, чат отдельно ищет правило определения даты платежа.</p>
+    <details><summary>Какие инструменты есть у агента<svg class="ic" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary><p><code>search_clauses</code> ищет фрагменты по уточнённому запросу. <code>get_clause</code> открывает пункт или приложение по ID и позволяет дочитать длинный текст.</p><p>Если простого ответа недостаточно, к поиску может подключиться этот же агент. Эталонные ответы из eval ему недоступны.</p></details>
+    <details><summary>Как строится индекс<svg class="ic" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary><p>При загрузке BGE-M3 кодирует название раздела и текст пункта. Приложения и пункты длиннее 6 000 символов делятся на отрывки до 1 800 символов с перекрытием в 180.</p><p>SQLite хранит векторы, ID пунктов и границы текста отдельно для каждого документа и версии модели. Для демопримера индекс создаётся при первом поиске.</p></details>
+    <details><summary>Сколько текста получает модель<svg class="ic" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary><p>Несколько поисков могут дать больше десяти уникальных фрагментов. Перед генерацией сервер сверяет отрывки с оригиналом и отбирает до 24 000 символов за вызов.</p><p>В текущей версии векторный поиск работает без BM25 и реранкера. Сравнение вариантов приведено во вкладке «Чат».</p></details>
+   </div>
+  </div>
  </div>
 </section>
 <section class="view method" id="method" aria-labelledby="mh">
@@ -755,6 +1391,22 @@ footer a{font-size:13px}
     extra.hidden = !extra.hidden;
     more.setAttribute('aria-expanded',String(!extra.hidden));
   });
+  // Выбор подробной схемы не меняет адрес вкладки и не влияет на график метрик.
+  const flowSwitch = one('#architecture .switch');
+  const flowButtons = all('#architecture .switch button');
+  const panels = all('.arch-pane');
+  all('[data-flow]').forEach(button => button.addEventListener('click', () => {
+    const target = button.getAttribute('aria-controls');
+    panels.forEach(panel => panel.classList.toggle('is-shown', panel.id === target));
+    flowButtons.forEach(item => item.setAttribute('aria-pressed', String(item.getAttribute('aria-controls') === target)));
+    if (button.classList.contains('arch-module')) {
+      flowSwitch.querySelector('[aria-pressed="true"]').focus({preventScroll:true});
+      const heading = one('#architecture .intro');
+      if (heading.getBoundingClientRect().top < one('nav').offsetHeight) heading.scrollIntoView();
+    }
+  }));
+  flowSwitch.hidden = false;
+  one('.arch-hint').hidden = false;
   function showPage(id,top=true) {
     if (!all('.view').some(p=>p.id===id)) id='overview';
     all('.view').forEach(p=>p.classList.toggle('active',p.id===id));

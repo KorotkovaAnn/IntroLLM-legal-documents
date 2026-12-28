@@ -1,18 +1,13 @@
 """Проверка предмета договора и координат цитат без LLM."""
-import json
 import unittest
 from unittest.mock import patch
 
 from langchain_core.runnables import RunnableLambda
 
-from backend.common.segment import segment_text
 from backend.common.table_cells import legacy_cell_offsets
 from backend.fields.extractor import extract_fields
 from backend.fields.field_schemas import Subject
 from backend.fields.subject import subject_contexts, supplies
-
-from eval.common import GOLD, ROOT, load_document
-from eval.fields.scoring import evaluate_card, retrieval_checks
 
 
 def context(table):
@@ -73,30 +68,41 @@ class SubjectTests(unittest.TestCase):
         self.assertEqual(list(card["groups"]), ["subject"])
         self.assertEqual(card["groups"]["subject"]["status"], "found")
 
-    @unittest.skipUnless(GOLD.is_file(), "Нет разметки")
-    def test_local_contracts(self):
-        dataset = json.loads(GOLD.read_bytes())
-        folder = ROOT / dataset["source_dir"]
-        for doc in dataset["documents"]:
-            if not (folder / doc["filename"]).exists():
-                continue
-            with self.subTest(doc=doc["id"]):
-                x = load_document(doc, folder)
-                clauses = segment_text(x.text)
-                rows = [r for r in doc["fields"] if r["group"] == "subject"]
-                requests = [dict(task=task, candidate_ids=list(ctx))
-                            for task, _, ctx in subject_contexts(clauses, set())]
-                checks = retrieval_checks(rows, requests, doc["evidence"])
-                self.assertTrue(checks and all(checks.values()))
-                if not all(r["attributes"]["kind"] == "Поставка товара" for r in rows):
-                    continue
-                with patch("backend.fields.extractor.get_model", side_effect=AssertionError("Вызов LLM")):
-                    card = extract_fields(clauses, table_offsets=x.table_offsets, groups=["subject"])
-                result = evaluate_card(dict(doc, annotated_groups=["subject"]), card, x.text)["subject"]
-                self.assertEqual(result["counts"]["predicted"], len(rows))
-                self.assertEqual(result["counts"]["review_facts"], 0)
-                for item in result["items"]:
-                    self.assertTrue(item["source_overlap"])
-                    self.assertLessEqual(set(item["different_attributes"]), {"goods"})
-                    for src in item["prediction"]["sources"]:
-                        self.assertEqual(x.text[src["start"]:src["end"]], src["quote"])
+    def test_supply_table_or_full_fallback_without_partial_duplicates(self):
+        header = "Спецификация\n| № | Наименование товара | Ед. изм. | Кол-во |\n"
+        first = "| 1 | Ручка | шт | 10 |"
+        second = "| 2 | Лист | шт | 12 |"
+        table = header + first + "\n" + second
+        title, clauses = context(table)
+        with patch("backend.fields.extractor.get_model") as model:
+            group = extract_fields(clauses, groups=["subject"])["groups"]["subject"]
+            model.assert_not_called()
+        self.assertEqual(group["status"], "found")
+        self.assertEqual([r["method"] for r in group["requests"]], ["table"])
+        self.assertEqual([f["attributes"]["goods"] for f in group["facts"]], ["Ручка", "Лист"])
+        for fact, row in zip(group["facts"], [first, second], strict=True):
+            self.assertEqual([(s["clause_id"], s["quote"]) for s in fact["sources"]],
+                             [("1.1", title), ("app1", row)])
+            for src in fact["sources"]:
+                self.assertEqual((title + table)[src["start"]:src["end"]], src["quote"])
+
+        broken = second.replace("12", "")
+        _, clauses = context(header + first + "\n" + broken)
+
+        def respond(prompt):
+            message = prompt.messages[-1].content
+            for fragment in (title, first, broken):
+                self.assertIn(fragment, message)
+            return Subject(records=[dict(
+                kind="Поставка товара", supplier="Поставщик", recipient="Покупатель",
+                goods="Лист", quantity=None, unit="шт", sources=[dict(clause_id="app1", quote=broken)])])
+
+        with patch("backend.fields.extractor.get_model") as model:
+            model.return_value.with_structured_output.return_value = RunnableLambda(respond)
+            group = extract_fields(clauses, groups=["subject"])["groups"]["subject"]
+            model.return_value.with_structured_output.assert_called_once_with(Subject, method="json_schema")
+        self.assertEqual([r["method"] for r in group["requests"]], ["llm"])
+        self.assertEqual(group["status"], "found")
+        [fact] = group["facts"]
+        self.assertEqual(fact["attributes"]["goods"], "Лист")
+        self.assertEqual(fact["quote"], broken)

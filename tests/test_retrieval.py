@@ -155,6 +155,27 @@ class RetrievalTests(unittest.TestCase):
         r.retrieve(r.DEMO_ID, "Условия оплаты")
         self.assertEqual(self.model.inputs, ["query: Условия оплаты"])
 
+    def test_dense_top_ten_ignores_lexical_match_and_preserves_tie_order(self):
+        lines = [f"1.{i}. Условия." for i in range(1, 11)] + ["1.11. Гарантия.", "1.12. Оплата."]
+        text = "\n".join(lines)
+        key = "a" * 32
+        # У «Гарантия» есть буквальное совпадение, но только «Оплата» близка вектору вопроса.
+        question = "Гарантия деньги"
+        hits = r.retrieve(key, question, clauses=segment_text(text))
+        self.assertEqual([hit["clause_id"] for hit in hits], ["1.12"] + [f"1.{i}" for i in range(1, 10)])
+        self.assertTrue(all(hit["text"] == text[hit["start"]:hit["end"]] for hit in hits))
+        self.assertEqual(r.retrieve(key, question, limit=3), hits[:3])
+
+    def test_dense_search_rejects_changed_query_model(self):
+        key = "a" * 32
+        r.ensure_index(key, segment_text("1.1. Условия договора."))
+        with patch.object(self.model, "version", side_effect=["digest-a", "digest-b"]):
+            with self.assertRaises(r.IndexUnavailable):
+                r.retrieve(key, "Срок?")
+        with patch.object(self.model, "encode", return_value=np.ones((1, 3))):
+            with self.assertRaises(r.IndexUnavailable):
+                r.retrieve(key, "Срок?")
+
     def test_overlapping_offsets_and_atomic_build(self):
         text = "Приложение № 1\n" + "Строка спецификации.\n" * 2000
         clauses = segment_text(text)

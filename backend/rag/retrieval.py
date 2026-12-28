@@ -1,9 +1,8 @@
-"""Индекс и гибридный поиск в границах одной загрузки договора."""
+"""Векторный поиск Dense Top-10 в границах одного договора."""
 import hashlib
 import os
 import re
 import sqlite3
-from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 from dataclasses import dataclass, field
 from functools import lru_cache
@@ -13,13 +12,13 @@ from urllib.parse import urlsplit
 import httpx
 import numpy as np
 from dotenv import dotenv_values
-from rank_bm25 import BM25Okapi
 
 from ..common import DATA_DIR, DEMO_DIR, DEMO_ID, ROOT, TEXT_DIR
 from ..common.llm_client import local_server
 from ..common.segment import Clause, segment_text
 
 DB = DATA_DIR / "rag.sqlite3"
+TOP_K = 10
 LOCKS = [Lock() for _ in range(32)]
 CHUNK = 1800
 OVERLAP = 180
@@ -174,45 +173,35 @@ def ensure_index(document_id, clauses=None, embedder=None):
     return key
 
 
-def tokens(text):
-    return re.findall(r"\d+(?:[.,]\d+)*|[^\W\d_]+", text.casefold().replace("ё", "е"))
-
-
 @lru_cache(maxsize=8)
 def load_index(db_path, key):
     with closing(sqlite3.connect(db_path)) as db:
         rows = db.execute("""SELECT clause_id, section, start, end, search_text, vector FROM fragments
                              WHERE document_id=? AND model=? AND version=? ORDER BY start""", key).fetchall()
-    corpus = [tokens(row[4]) or [""] for row in rows]
-    return [row[:5] for row in rows], BM25Okapi(corpus), np.stack([np.frombuffer(row[5], dtype="<f4") for row in rows])
+    return [row[:5] for row in rows], np.stack([np.frombuffer(row[5], dtype="<f4") for row in rows])
 
 
-def retrieve(document_id: str, question: str, *, clauses: list[Clause] | None = None, limit=6):
-    embedder = Embedder.configured()
-    key = ensure_index(document_id, clauses, embedder)
-    fragments, bm25, matrix = load_index(index_path(document_id), key)
-    words = tokens(question)
-    depth = min(3 * limit, len(fragments))
+def dense_search(question, matrix, embedder, *, limit=TOP_K):
+    """Векторы нормированы при кодировании. При равном сходстве сохраняем порядок в договоре."""
+    vector = embedder.encode(["query: " + question])[0]
+    if len(vector) != matrix.shape[1]:
+        raise IndexUnavailable("Изменилась размерность эмбеддингов.")
+    return np.argsort(-(matrix @ vector), kind="stable")[:limit].tolist()
 
-    def lexical():
-        scores = bm25.get_scores(words)
-        # В маленьком корпусе IDF может быть нулевым или отрицательным.
-        matches = [i for i, frequencies in enumerate(bm25.doc_freqs) if any(w in frequencies for w in words)]
-        return sorted(matches, key=lambda i: scores[i], reverse=True)[:depth]
 
-    with ThreadPoolExecutor(max_workers=1) as pool:
-        lexical_ranking = pool.submit(lexical)
-        vector = embedder.encode(["query: " + question])[0]
-        if len(vector) != matrix.shape[1] or embedder.version() != key[2]:
-            raise IndexUnavailable("Версия или размер векторов изменились. Повторите запрос.")
-        semantic = np.argsort(-(matrix @ vector), kind="stable")[:depth]
-        rankings = [lexical_ranking.result(), semantic]
-    fused = {}
-    for ranking in rankings:
-        for rank, i in enumerate(ranking, 1):
-            fused[i] = fused.get(i, 0) + 1 / (60 + rank)
+def ranked_hits(fragments, ranking):
     result = []
-    for i in sorted(fused, key=fused.get, reverse=True)[:limit]:
+    for i in ranking:
         clause_id, section, start, end, search_text = fragments[i]
         result.append(dict(clause_id=clause_id, section=section, start=start, end=end, text=search_text[len(section) + 1:]))
     return result
+
+
+def retrieve(document_id: str, question: str, *, clauses: list[Clause] | None = None, limit=TOP_K):
+    embedder = Embedder.configured()
+    key = ensure_index(document_id, clauses, embedder)
+    fragments, matrix = load_index(index_path(document_id), key)
+    ranking = dense_search(question, matrix, embedder, limit=limit)
+    if embedder.version() != key[2]:
+        raise IndexUnavailable("Модель эмбеддингов изменилась во время поиска. Повторите запрос.")
+    return ranked_hits(fragments, ranking)

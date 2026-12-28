@@ -40,18 +40,23 @@ def score(row, q, evidence):
         return counts, details
     facts = [c for c in q["required_claims"] if any(c["evidence_sets"])]
     counts.update(retrieved=1, searchable=len(facts), searchable_questions=int(bool(facts)))
-    for label, batches in [("top6", [row["top6"]]), ("context", row.get("context", []))]:
+    # У старых прогонов сохранена только первая шестёрка. Не достраиваем из неё топ-10.
+    batches_by_stage = {"top6": [row["top6"]]}
+    if "top10" in row:
+        batches_by_stage["top10"] = [row["top10"]]
+    if "context" in row:
+        batches_by_stage["context"] = row["context"]
+    for label, batches in batches_by_stage.items():
         missing = [c["id"] for c in facts if not any(matched(c, evidence, hits) for hits in batches)]
-        if label == "context" and "context" not in row:
-            continue
         details[label + "_missed"] = missing
         counts[label] = len(facts)-len(missing)
         counts[label + "_all"] = int(bool(facts) and not missing)
     if "context" not in row:
         return counts, details
     counts.update(attempted=1, context_expected=len(facts))
-    recovered = set(details["top6_missed"]) - set(details["context_missed"])
-    lost = set(details["context_missed"]) - set(details["top6_missed"])
+    initial_missed = set(details.get("top10_missed", details["top6_missed"]))
+    recovered = initial_missed - set(details["context_missed"])
+    lost = set(details["context_missed"]) - initial_missed
     counts.update(recovered=len(recovered), lost=len(lost))
     if "error" in row:
         counts.update(errors=1, evaluated=1, expected=len(q["required_claims"]),
@@ -95,6 +100,8 @@ def score(row, q, evidence):
 
 
 METRICS = {
+    "Recall@10": ("top10", "searchable"),
+    "Все факты в топ-10": ("top10_all", "searchable_questions"),
     "Recall@6": ("top6", "searchable"),
     "Все факты в топ-6": ("top6_all", "searchable_questions"),
     "Покрытие контекста": ("context", "context_expected"),
@@ -123,7 +130,8 @@ def report(folder, docs):
           "сбои чата", total["errors"], "пустые ответы", total["empty"],
           "вместо ответа вопрос", total["only_questions"], "оценено", total["evaluated"],
           "сбои Judge", total["judge_errors"])
-    metrics = {k: fraction(total[a], total[b]) for k, (a, b) in METRICS.items()}
+    metrics = {k: fraction(total[a], total[b]) for k, (a, b) in METRICS.items()
+               if not a.startswith("top10") or "top10" in total}
     for kind, title in [("none", "Корректность при отсутствии данных"),
                         ("partial", "Корректность при частичных данных")]:
         group = groups.get(kind, Counter())

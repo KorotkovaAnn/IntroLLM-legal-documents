@@ -1,15 +1,12 @@
 """Отбор и извлечение условий прекращения договора без сервера модели."""
-import json
 import unittest
 from unittest.mock import patch
 
 from langchain_core.runnables import RunnableLambda
 
+from backend.common.segment import segment_text
 from backend.fields import extractor as engine
 from backend.fields.termination import explicit_terminations, with_procedure
-
-from eval.common import GOLD, ROOT
-from eval.fields.runner import run_document
 
 
 def context(*items):
@@ -115,21 +112,41 @@ class TerminationTests(unittest.TestCase):
         self.assertEqual([v["attributes"]["method"] for v in result["facts"]], ["Соглашение сторон", "Решение суда"])
         self.assertIsNone(result["review_facts"][0]["attributes"]["procedure"])
 
-    @unittest.skipUnless(GOLD.is_file(), "Нет разметки")
-    def test_both_groups_keep_all_sources_and_use_one_termination_call(self):
-        dataset = json.loads(GOLD.read_bytes())
-        folder = ROOT / dataset["source_dir"]
+    def test_one_termination_call_survives_failure_in_liability(self):
+        fine = "8.1. Поставщик уплачивает штраф за нарушение упаковки."
+        right = "9.1. Заказчик вправе расторгнуть договор при отсутствии лицензии."
+        procedure = "9.2. Расторжение договора осуществляется в порядке статьи 42 договора."
+        text = "\n".join([fine, right, procedure])
+        calls = []
+
+        def structured(schema, *, method):
+            def respond(prompt):
+                calls.append(schema)
+                if schema is engine.schema.Liability:
+                    raise ValueError("Некорректный ответ по штрафам")
+                self.assertIs(schema, engine.schema.Terminations)
+                message = prompt.messages[-1].content
+                self.assertIn(right, message)
+                self.assertIn(procedure, message)
+                self.assertNotIn(fine, message)
+                return schema(records=[dict(
+                    initiator="Заказчик", method="Расторжение", grounds="Отсутствие лицензии",
+                    procedure="В порядке статьи 42 договора", notice_period=None, effective=None,
+                    consequences=None, sources=[dict(clause_id="9.1", quote=right),
+                                                dict(clause_id="9.2", quote=procedure)])])
+            return RunnableLambda(respond)
+
         with patch.object(engine, "get_model") as model:
-            model.return_value.with_structured_output.side_effect = lambda cls, **kw: RunnableLambda(
-                lambda _: cls(records=[]))
-            for doc in dataset["documents"]:
-                if not (folder / doc["filename"]).exists():
-                    continue
-                with self.subTest(doc=doc["id"]):
-                    result = run_document(doc, folder, False, groups=["termination", "liability"])
-                    for group in result.values():
-                        self.assertEqual(group["retrieval"]["retrieved"], group["counts"]["expected"])
-                    self.assertLessEqual(sum(r["method"] == "llm" for r in result["termination"]["requests"]), 1)
+            model.return_value.with_structured_output.side_effect = structured
+            groups = engine.extract_fields(segment_text(text), groups=["termination", "liability"])["groups"]
+
+        self.assertCountEqual(calls, [engine.schema.Terminations, engine.schema.Liability])
+        self.assertEqual(groups["liability"]["status"], "error")
+        self.assertEqual(groups["liability"]["failed_tasks"], ["fines"])
+        self.assertEqual(groups["termination"]["status"], "found")
+        [fact] = groups["termination"]["facts"]
+        self.assertEqual([(s["clause_id"], text[s["start"]:s["end"]]) for s in fact["sources"]],
+                         [("9.1", right), ("9.2", procedure)])
 
 
 if __name__ == "__main__":

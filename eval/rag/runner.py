@@ -66,7 +66,8 @@ def collect(folder, docs, source_dir, workers, retrieval_only):
             row = load(path)
             if not row:
                 hits = retrieval.retrieve(key, q["question"], clauses=clauses)
-                row = dict(id=q["id"], top6=[{k: h[k] for k in ("clause_id", "start", "end")} for h in hits])
+                spans = [{k: h[k] for k in ("clause_id", "start", "end")} for h in hits]
+                row = dict(id=q["id"], top10=spans, top6=spans[:6])
                 save(path, row)
             if "answer" not in row:
                 jobs.append((path, q, clauses, key, extracted.table_offsets))
@@ -136,6 +137,9 @@ def main():
         parser.error(str(exc))
     config = dict(gold=hashlib.sha256(GOLD.read_bytes()).hexdigest(), docs=[d["id"] for d in docs])
     if not saved_only:
+        if args.resume and (meta.get("retrieval") != "dense" or meta.get("top_k") != retrieval.TOP_K):
+            parser.error("В папке другой вариант поиска. Для Dense Top-10 запустите новый прогон без --resume.")
+        config.update(retrieval="dense", top_k=retrieval.TOP_K)
         if not args.retrieval_only:
             if "model" in meta and meta.get("classic_version") != CLASSIC_VERSION:
                 parser.error("Изменилась генерация Classic. Для новых ответов запустите прогон без --resume")

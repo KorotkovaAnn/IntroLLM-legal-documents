@@ -1,16 +1,16 @@
 """Проверки независимых условий ответственности и двух групп в одном прогоне."""
-import json
 import unittest
 from unittest.mock import patch
 
 from langchain_core.runnables import RunnableLambda
 
+from backend.common.segment import segment_text
+from backend.fields.extractor import extract_fields
+from backend.fields.field_schemas import Deadlines, Liability
 from backend.fields.field_tasks import task_contexts
 from backend.fields.liability import explicit_sanctions
 
-from eval.common import GOLD, ROOT
 from eval.common.normalization import canonical
-from eval.fields.runner import run_document
 
 
 def clause(cid, text):
@@ -110,30 +110,38 @@ class LiabilityTests(unittest.TestCase):
         self.assertEqual(tasks["setoff"], ["8.2", "8.1"])
         self.assertFalse(any("8.2" in ids for k, ids in tasks.items() if k != "setoff"))
 
-    @unittest.skipUnless(GOLD.is_file(), "Нет разметки")
-    def test_two_groups_preserve_all_sources(self):
-        dataset = json.loads(GOLD.read_bytes())
-        folder = ROOT / dataset["source_dir"]
+    def test_two_groups_validate_quotes_only_against_their_own_clauses(self):
+        payment = "2.1. Заказчик оплачивает товар в течение 7 рабочих дней."
+        fine = "8.1. Поставщик уплачивает штраф за нарушение упаковки."
+        text = payment + "\n" + fine
+
+        def structured(schema, *, method):
+            self.assertEqual(method, "json_schema")
+            if schema is Deadlines:
+                record = dict(category="Оплата", action="Оплата товара", party="Заказчик",
+                              term="7 рабочих дней", trigger=None, day_type="рабочие",
+                              sources=[dict(clause_id="2.1", quote=payment)])
+            else:
+                self.assertIs(schema, Liability)
+                # Цитата существует в договоре, но этот пункт не передавался для проверки штрафов.
+                record = dict(party="Поставщик", breach="Нарушение упаковки", consequence="Штраф",
+                              amount_or_rate=None, basis=None, accrual=None, limits=None,
+                              sources=[dict(clause_id="2.1", quote=payment)])
+            return RunnableLambda(lambda _: schema(records=[record]))
+
         with patch("backend.fields.extractor.get_model") as model:
-            model.return_value.with_structured_output.side_effect = lambda schema, **kw: RunnableLambda(
-                lambda _: schema(records=[]))
-            for doc in dataset["documents"]:
-                if not (folder / doc["filename"]).exists():
-                    continue
-                with self.subTest(doc=doc["id"]):
-                    result = run_document(doc, folder, False, groups=["deadlines", "liability"])
-                    self.assertEqual(set(result), {"deadlines", "liability"})
-                    for key, group in result.items():
-                        self.assertEqual(group["retrieval"]["retrieved"], group["counts"]["expected"])
-                        if doc["id"] not in {"D01", "D02"}:
-                            continue
-                        for item in group["items"]:
-                            if item.get("prediction"):
-                                self.assertTrue(item["source_overlap"], item["id"])
-                                self.assertEqual(item["bucket"], "facts")
-                            elif key == "deadlines":
-                                self.fail(item["id"])
-                            if item["id"].endswith(("-sign", "-check")):
-                                self.assertIn("следующего", item["prediction"]["attributes"]["trigger"])
-                            if item["id"].endswith(("-nonvalue", "-fine_customer", "-fine_performer", "-pen_customer")):
-                                self.assertEqual(item["outcome"], "exact")
+            model.return_value.with_structured_output.side_effect = structured
+            groups = extract_fields(segment_text(text), groups=["deadlines", "liability"])["groups"]
+
+        self.assertEqual(set(groups), {"deadlines", "liability"})
+        deadlines, liability = groups["deadlines"], groups["liability"]
+        self.assertEqual(deadlines["candidate_ids"], ["2.1"])
+        self.assertEqual(liability["candidate_ids"], ["8.1"])
+        self.assertEqual(deadlines["status"], "found")
+        [fact] = deadlines["facts"]
+        self.assertEqual(text[fact["start"]:fact["end"]], payment)
+        self.assertEqual(liability["status"], "unverified")
+        self.assertFalse(liability["facts"])
+        [review] = liability["review_facts"]
+        self.assertTrue(review["review_reason"])
+        self.assertNotIn("start", review["sources"][0])
